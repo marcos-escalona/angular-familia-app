@@ -1,0 +1,217 @@
+<div class="gift-list-section">
+  <!-- FILTERS BAR -->
+  <div class="filters-card card">
+    <div class="search-row">
+      <div class="search-input-box">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          class="input-field search-input"
+          placeholder="Buscar deseos por nombre, tienda o detalles..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        @if (searchQuery()) {
+          <button class="clear-search" (click)="searchQuery.set('')">✕</button>
+        }
+      </div>
+
+      <!-- Price slider control (con barra deslizable en euros hasta 200€) -->
+      <div class="price-slider-box">
+        <div class="price-slider-header">
+          <span class="price-slider-title">💶 Precio máx: <strong>{{ maxPriceFilter() }} €</strong></span>
+        </div>
+        <div class="slider-track-wrap">
+          <input
+            type="range"
+            class="price-slider"
+            [min]="0"
+            [max]="200"
+            [step]="5"
+            [ngModel]="maxPriceFilter()"
+            (ngModelChange)="maxPriceFilter.set($event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Second Filter Row: User (in group), Categories, Priorities, Availability -->
+    <div class="filter-dropdowns-row">
+      @if (!showOnlyMine) {
+        <div class="filter-select-group">
+          <label>👤 Usuario:</label>
+          <select
+            class="select-input"
+            [ngModel]="effectiveUserFilter()"
+            (ngModelChange)="selectedUserFilter.set($event)"
+          >
+            <option value="all">Todos los usuarios</option>
+            @for (member of groupMembersForFilter(); track member.uid) {
+              <option [value]="member.uid">{{ member.nombre }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="filter-select-group">
+        <label>🏷️ Categoría:</label>
+        <select
+          class="select-input"
+          [ngModel]="selectedCategory()"
+          (ngModelChange)="selectedCategory.set($event)"
+        >
+          <option value="all">Todas las categorías</option>
+          @for (cat of categories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>⭐ Prioridad:</label>
+        <select
+          class="select-input"
+          [ngModel]="selectedPriority()"
+          (ngModelChange)="selectedPriority.set($event)"
+        >
+          <option value="all">Todas las prioridades</option>
+          @for (p of priorities; track p.label) {
+            <option [value]="p.label">{{ p.icon }} {{ p.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-select-group">
+        <label>🎁 Estado:</label>
+        <select
+          class="select-input"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)"
+        >
+          <option value="all">Todos los regalos</option>
+          <option value="available">Solo disponibles</option>
+          <option value="reserved">Ya reservados / comprados</option>
+        </select>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button class="btn btn-sm btn-secondary reset-filters-btn" (click)="resetFilters()">
+          Reiniciar filtros ↺
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- FAMILY ACCORDIONS / LISTS -->
+  <div class="family-groups-container">
+    @if (familyGroups().length === 0) {
+      <div class="empty-state card">
+        <span class="empty-icon">🎁</span>
+        <h3>No se encontraron regalos</h3>
+        <p>No hay artículos que coincidan con los filtros seleccionados o la lista está vacía.</p>
+        <button class="btn btn-secondary" (click)="resetFilters()">Ver todos los regalos</button>
+      </div>
+    }
+
+    @for (group of familyGroups(); track group.ownerName) {
+      <div class="family-member-section card">
+        <!-- Accordion Header -->
+        <div class="section-header" (click)="toggleGroup(group.ownerName)">
+          <div class="member-info">
+            <div class="member-avatar">
+              @if (group.profile?.fotoUrl) {
+                <img [src]="group.profile?.fotoUrl" [alt]="group.ownerName" referrerpolicy="no-referrer" class="avatar-photo" />
+              } @else {
+                <span>{{ group.profile?.avatarEmoji || (group.isMyList ? '⭐' : '🎁') }}</span>
+              }
+            </div>
+
+            <div class="member-text">
+              <div class="name-row">
+                <h3 class="member-name">{{ group.ownerName }}</h3>
+                @if (group.isMyList) {
+                  <span class="badge badge-mine">Tu Lista</span>
+                }
+                @if (!group.isMyList && group.wishlistName) {
+                  <span class="badge badge-mine" title="Lista asignada por el usuario a este grupo">
+                    📋 {{ group.wishlistName }}
+                  </span>
+                }
+                @if (!group.isMyList && shouldShowReservations()) {
+                  <div class="occasion-badges-wrap">
+                    @for (occ of getOccasionTotals(group); track occ.ocasion) {
+                      <span class="badge" [ngClass]="occ.badgeClass" [title]="'Dinero para ' + occ.ocasion">
+                        {{ occ.icon }} {{ occ.ocasion }}: <strong>{{ occ.total | number:'1.2-2' }} €</strong>
+                      </span>
+                    }
+                    @if (getOccasionTotals(group).length > 1) {
+                      <span class="badge badge-total-member" title="Total acumulado en todas las ocasiones">
+                        💰 Total: <strong>{{ getMemberTotalReserved(group) | number:'1.2-2' }} €</strong>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+              <span class="member-count">
+                {{ group.gifts.length }} {{ group.gifts.length === 1 ? 'regalo deseado' : 'regalos deseados' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="header-right-actions" (click)="$event.stopPropagation()">
+            <!-- Button to inspect member's sizes and preferences -->
+            <button
+              class="btn btn-sm btn-secondary profile-peek-btn"
+              (click)="openProfileModal(group.ownerName)"
+              title="Ver tallas y gustos"
+            >
+              📏 Tallas & Gustos
+            </button>
+
+            <!-- Chevron -->
+            <button class="toggle-btn" (click)="toggleGroup(group.ownerName)">
+              {{ isGroupExpanded(group.ownerName) ? '▲' : '▼' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Accordion Body -->
+        @if (isGroupExpanded(group.ownerName)) {
+          <div class="section-content animate-fade-in">
+            @if (group.gifts.length === 0) {
+              <p class="empty-assigned-list-msg">
+                📋 <strong>{{ group.ownerName }}</strong> ha configurado la lista
+                <strong>«{{ group.wishlistName }}»</strong> para este grupo, pero aún no ha añadido regalos en ella.
+              </p>
+            } @else {
+              <div class="gifts-grid">
+                @for (gift of group.gifts; track gift.id || gift.item) {
+                  <app-gift-item
+                    [gift]="gift"
+                    [isMyList]="group.isMyList"
+                    [currentWishlistId]="selectedWishlistId"
+                    (edit)="onEdit($event)"
+                    (delete)="onDelete($event)"
+                    (reserve)="onReserve($event)"
+                    (markBought)="onMarkBought($event)"
+                    (cancelReservation)="onCancelReservation($event)"
+                  />
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- PROFILE MODAL POPUP -->
+  @if (isProfileModalOpen()) {
+    <app-profile-modal
+      [profile]="selectedMemberProfile()"
+      [memberName]="selectedMemberName()"
+      (close)="closeProfileModal()"
+    />
+  }
+</div>
+

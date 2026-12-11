@@ -1,0 +1,139 @@
+.suggestion-box-card {
+  max-width: 680px;
+  margin: 0 auto 30px;
+  padding: 28px;
+}
+
+.suggestion-header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.header-icon-box {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-md);
+  background: #fef3c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bulb-icon {
+  font-size: 2rem;
+}
+
+.subtitle {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.suggestion-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.screenshot-uploader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg-muted);
+  border: 1.5px dashed var(--border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+  transition: all 0.2s;
+}
+
+.upload-btn:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.upload-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.image-preview-wrap {
+  margin-top: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.preview-img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
+  object-fit: contain;
+}
+
+.remove-img-btn {
+  flex-shrink: 0;
+}
+
+.submit-btn {
+  padding: 10px 24px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Alertas Prominentes */
+.alert-prominent {
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.alert-prominent.alert-success {
+  background: #dcfce7;
+  color: #166534;
+  border-left: 6px solid #16a34a;
+}
+
+:host-context([data-theme='dark']) .alert-prominent.alert-success {
+  background: rgba(22, 163, 74, 0.2);
+  color: #86efac;
+  border-left: 6px solid #22c55e;
+}
+
+.alert-prominent.alert-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border-left: 6px solid #dc2626;
+}
+
+:host-context([data-theme='dark']) .alert-prominent.alert-danger {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+  border-left: 6px solid #ef4444;
+}
+

@@ -1,0 +1,255 @@
+.gift-card {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-radius: var(--radius-lg);
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.gift-card:hover {
+  border-color: var(--border-default);
+  box-shadow: var(--shadow-md);
+}
+
+.gift-reserved-other {
+  opacity: 0.75;
+  background: var(--bg-muted);
+}
+
+.gift-reserved-me {
+  border-color: var(--success);
+  background: linear-gradient(to right, var(--success-light), var(--bg-surface));
+}
+
+.gift-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.gift-image-col {
+  flex-shrink: 0;
+}
+
+.gift-img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-muted);
+}
+
+.gift-main-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.gift-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.price-tag {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--bg-muted);
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.gift-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.gift-description {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.gift-link-row {
+  margin-top: 8px;
+}
+
+.product-link {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.product-link:hover {
+  text-decoration: underline;
+}
+
+.gift-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+  margin-top: 4px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.owner-tools {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.badge-lists-info {
+  background: var(--primary-light);
+  color: var(--primary);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.list-transfer-btn.active-transfer {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.list-transfer-panel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--bg-muted);
+  border: 1px dashed var(--primary);
+  border-radius: var(--radius-md);
+}
+
+.transfer-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.list-action-feedback {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--success);
+  padding: 6px 12px;
+  background: var(--success-light);
+  border-radius: var(--radius-sm);
+}
+
+.guest-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+}
+
+.status-mine {
+  background: var(--success-light);
+  color: #047857;
+  border: 1px solid #10b981;
+}
+
+.status-other {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border-default);
+}
+
+.status-neutral {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-default);
+  font-style: italic;
+}
+
+.available-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.occasion-select-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.occasion-select {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  outline: none;
+  cursor: pointer;
+}
+.occasion-select:focus {
+  border-color: var(--primary);
+}
+
+.badge-ocasion {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-left: 2px;
+}
+
+.cancel-res {
+  color: var(--text-secondary);
+}
+
+.admin-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-edit-btn {
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.admin-edit-btn:hover {
+  background: var(--primary-light);
+}
+

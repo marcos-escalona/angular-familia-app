@@ -1,0 +1,229 @@
+<div class="form-wrapper card animate-fade-in" [class.editing-border]="isEditing()">
+  <div class="form-header">
+    <div class="header-title">
+      <span class="header-icon">{{ isEditing() ? '✏️' : '🎁' }}</span>
+      <h3>{{ isEditing() ? (isEditingOther ? ('Modificar regalo de ' + (giftToEdit?.dueno || 'familiar') + ' 👑') : 'Modificar regalo') : 'Añadir nuevo deseo a mi lista' }}</h3>
+    </div>
+    <p class="header-hint">
+      {{ isEditingOther ? 'Como administrador puedes corregir el título, precio, enlace o imagen del regalo.' : 'Pega un enlace de tu tienda favorita o completa los datos manualmente' }}
+    </p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger alert-prominent animate-fade-in" role="alert">
+      <span class="alert-icon">⚠️</span>
+      <div class="alert-content">{{ errorMessage() }}</div>
+    </div>
+  }
+
+  @if (scrapeSuccess()) {
+    <div class="alert alert-success alert-prominent animate-fade-in" role="alert">
+      <span class="alert-icon">✨</span>
+      <div class="alert-content">{{ scrapeSuccess() }}</div>
+    </div>
+  }
+
+  <form [formGroup]="giftForm" (ngSubmit)="onSubmit()">
+    <!-- 1. URL FETCH / SCRAPER INPUT -->
+    <div class="form-group">
+      <label class="form-label">
+        <span>🔗 Enlace de tienda (Amazon, Zara, El Corte Inglés, FNAC...)</span>
+        <span class="badge-auto">Autocompletado al salir del campo</span>
+      </label>
+      <div class="url-input-container">
+        <input
+          type="url"
+          class="input-field"
+          placeholder="https://www.tienda.com/producto..."
+          formControlName="url"
+          (blur)="onUrlBlur()"
+          (keyup.enter)="onUrlBlur()"
+        />
+        <button
+          type="button"
+          class="btn btn-secondary fetch-btn"
+          (click)="onUrlBlur()"
+          [disabled]="cargando() || !giftForm.get('url')?.value"
+          title="Extraer título, categoría, foto y precio"
+        >
+          @if (cargando()) {
+            <span class="spinner"></span> Extrayendo...
+          } @else {
+            <span>🪄 Extraer info</span>
+          }
+        </button>
+      </div>
+      @if (cargando()) {
+        <small class="loading-hint">⏳ Obteniendo datos del producto y clasificando categoría con IA...</small>
+      }
+    </div>
+
+    <!-- 2. PRODUCT NAME -->
+    <div class="form-group">
+      <label class="form-label">¿Qué regalo deseas? *</label>
+      <input
+        type="text"
+        class="input-field name-input"
+        placeholder="Ej. Zapatillas Adidas Samba, Auriculares Sony..."
+        formControlName="item"
+        required
+      />
+    </div>
+
+    <!-- 3. PRICE & CATEGORY IN A ROW -->
+    <div class="form-row">
+      <div class="form-group flex-1">
+        <label class="form-label">💶 Precio aproximado (€) *</label>
+        <input
+          type="number"
+          step="0.01"
+          min="0.01"
+          class="input-field"
+          placeholder="Ej: 19.99"
+          formControlName="precio"
+          required
+        />
+        @if (giftForm.get('precio')?.touched && (giftForm.get('precio')?.errors?.['required'] || giftForm.get('precio')?.errors?.['min'])) {
+          <small class="field-error-hint" style="color: var(--danger); font-size: 0.78rem; margin-top: 3px; display: block;">
+            ⚠️ El precio debe ser mayor a 0 € (no puede ser 0€).
+          </small>
+        }
+      </div>
+
+      <div class="form-group flex-1">
+        <label class="form-label">🏷️ Categoría</label>
+        <select class="input-field" formControlName="categoria">
+          @for (cat of categories; track cat) {
+            <option [value]="cat">{{ cat }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- 4. PRIORITY SELECTOR -->
+    <div class="form-group">
+      <label class="form-label">⭐ Nivel de Prioridad</label>
+      <div class="priorities-grid">
+        @for (p of priorities; track p.label) {
+          <div
+            class="priority-card"
+            [class.selected]="prioridadActual === p.label"
+            (click)="setPriority(p.label)"
+          >
+            <div class="priority-icon">{{ p.icon }}</div>
+            <div class="priority-info">
+              <span class="priority-label">{{ p.label }}</span>
+              <span class="priority-desc">{{ p.desc }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- 5. DETAILS / DESCRIPTION -->
+    <div class="form-group">
+      <label class="form-label">📝 Detalles adicionales (Talla, color, modelo...)</label>
+      <textarea
+        class="input-field textarea-field"
+        rows="2"
+        placeholder="Ej. Talla 42, color azul marino, modelo con cable..."
+        formControlName="descripcion"
+      ></textarea>
+    </div>
+
+    <!-- 5B. WISHLIST SELECTOR (WHEN USER HAS MULTIPLE WISHLISTS) -->
+    @if (!isEditingOther && myWishlists().length > 1 && (!isEditing() || (giftToEdit?.listaIds?.length || 1) <= 1)) {
+      <div class="form-group">
+        <label class="form-label">📋 ¿En qué lista de regalos quieres que esté este producto?</label>
+        <select
+          class="input-field"
+          [ngModel]="selectedWishlistId()"
+          (ngModelChange)="selectedWishlistId.set($event)"
+          [ngModelOptions]="{ standalone: true }"
+        >
+          @for (wl of myWishlists(); track wl.id) {
+            <option [value]="wl.id">{{ wl.nombre }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <!-- 6. PRODUCT IMAGE (BY URL OR UPLOAD LIKE SUGGESTIONS) -->
+    <div class="form-group">
+      <label class="form-label">🖼️ Imagen del producto (Opcional: enlace URL o subir imagen)</label>
+      <div class="image-source-controls">
+        <div class="image-url-row">
+          <input
+            type="url"
+            class="input-field"
+            placeholder="https://ejemplo.com/imagen-del-producto.jpg"
+            [ngModel]="imageUrlDisplay"
+            (ngModelChange)="onImageUrlInput($event)"
+            [ngModelOptions]="{ standalone: true }"
+          />
+          @if (imagenActual) {
+            <button
+              type="button"
+              class="btn btn-sm btn-danger clear-img-btn"
+              (click)="quitarImagen()"
+              title="Quitar imagen actual"
+            >
+              ✕ Quitar imagen
+            </button>
+          }
+        </div>
+
+        <div class="screenshot-uploader">
+          <label class="upload-btn">
+            <span>📸 Adjuntar captura / imagen</span>
+            <input
+              type="file"
+              accept="image/*"
+              (change)="onFileSelected($event)"
+              style="display: none;"
+            />
+          </label>
+          <span class="upload-hint">Puedes pegar el enlace URL de una foto o subir una captura/imagen desde tu dispositivo</span>
+        </div>
+      </div>
+
+      @if (imagenActual || tiendaActual) {
+        <div class="preview-box animate-fade-in">
+          @if (imagenActual) {
+            <img [src]="imagenActual" referrerpolicy="no-referrer" alt="Vista previa del producto" class="preview-img" />
+          }
+          <div class="preview-meta">
+            <div class="preview-tags">
+              @if (imagenActual) {
+                <span class="badge badge-vital">
+                  {{ isUploadedImage ? '📸 Imagen adjunta desde dispositivo' : '🖼️ Imagen mediante URL' }}
+                </span>
+              }
+              @if (tiendaActual) {
+                <span class="badge badge-category">🏬 {{ tiendaActual }}</span>
+              }
+            </div>
+            <span class="preview-note">Vista previa de cómo verán la foto los integrantes de tu grupo.</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="form-actions">
+      @if (isEditing()) {
+        <button type="button" class="btn btn-secondary" (click)="onCancel()">
+          Cancelar
+        </button>
+      }
+      <button type="submit" class="btn btn-primary main-submit-btn" [disabled]="isSubmitting() || cargando()">
+        @if (isSubmitting()) {
+          Guardando...
+        } @else {
+          {{ isEditing() ? 'Guardar Cambios' : 'Añadir a mi lista' }}
+        }
+      </button>
+    </div>
+  </form>
+</div>
+

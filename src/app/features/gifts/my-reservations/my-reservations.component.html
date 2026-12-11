@@ -1,0 +1,194 @@
+<div class="reservations-container animate-fade-in">
+  <!-- NOTIFICACIONES DE REGALOS ELIMINADOS POR SUS DUEÑOS -->
+  @if (deletedNotices.length > 0) {
+    <div class="notices-section">
+      @for (notice of deletedNotices; track notice.id) {
+        <div class="notice-alert card animate-fade-in">
+          <span class="notice-icon">⚠️</span>
+          <div class="notice-body">
+            <strong>¡Atención con tus compras/reservas!</strong>
+            <p>
+              <strong>{{ notice.dueno }}</strong> ha eliminado de su lista de deseos el regalo:
+              <em>«{{ notice.regaloItem }}»</em> ({{ notice.precio | number:'1.2-2' }} €), que tenías reservado o comprado.
+            </p>
+          </div>
+          <button class="btn btn-sm btn-secondary notice-dismiss-btn" (click)="dismissNotice(notice.id)">
+            Entendido ✕
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- SUMMARY CARDS -->
+  <div class="budget-card card">
+    <div class="budget-main">
+      <div class="budget-icon">🎁</div>
+      <div>
+        <h2>Mis Regalos para Otros</h2>
+        <p class="budget-subtitle">
+          Regalos que tienes reservados o comprados para sorprender a tu familia
+        </p>
+      </div>
+    </div>
+
+    <div class="budget-stats">
+      <div class="stat-box">
+        <span class="stat-number">{{ reservations.length }}</span>
+        <span class="stat-label">Regalos en total</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-number stat-bought">{{ boughtCount }}</span>
+        <span class="stat-label">Ya comprados</span>
+      </div>
+      <div class="stat-box stat-total">
+        <span class="stat-number">{{ totalBudget | number:'1.2-2' }} €</span>
+        <span class="stat-label">Presupuesto total</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL DEL DINERO DEDICADO A CADA MIEMBRO FAMILIAR (RESERVAS Y COMPRAS) -->
+  <div class="spend-history-card card">
+    <div class="spend-header">
+      <div class="spend-title-group">
+        <span class="spend-icon">📊</span>
+        <div>
+          <h3>Historial de reservas y dinero dedicado</h3>
+          <p class="spend-subtitle">
+            Dinero dedicado en los regalos que tienes reservados o comprados para cada persona y ocasión
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESUMEN DE CADA PARTE / OCASIÓN JUNTO CON UN TOTAL -->
+    <div class="occasions-summary-grid">
+      @for (part of spentByOccasion(); track part.ocasion) {
+        <div class="occasion-summary-card" [class.has-spend]="part.total > 0">
+          <div class="occ-sum-top">
+            <span class="occ-sum-icon">{{ part.icon }}</span>
+            <span class="occ-sum-title">{{ part.ocasion }}</span>
+          </div>
+          <div class="occ-sum-amount">{{ part.total | number:'1.2-2' }} €</div>
+          <span class="occ-sum-count">{{ part.count }} {{ part.count === 1 ? 'regalo' : 'regalos' }}</span>
+        </div>
+      }
+      <div class="occasion-summary-card total-summary-card">
+        <div class="occ-sum-top">
+          <span class="occ-sum-icon">💰</span>
+          <span class="occ-sum-title">Total Presupuestado</span>
+        </div>
+        <div class="occ-sum-amount">{{ totalBudget | number:'1.2-2' }} €</div>
+        <span class="occ-sum-count">{{ reservations.length }} {{ reservations.length === 1 ? 'regalo en total' : 'regalos en total' }}</span>
+      </div>
+    </div>
+
+    @if (spentByMember().length === 0) {
+      <div class="empty-spend-box">
+        <p>Aún no has reservado regalos. Al reservar regalos de tus familiares, aquí aparecerá el desglose detallado de dinero y ocasiones.</p>
+      </div>
+    } @else {
+      <div class="member-spend-list">
+        @for (member of spentByMember(); track member.memberName) {
+          <div class="member-spend-row">
+            <div class="member-spend-info">
+              <div class="member-mini-avatar">
+                @if (member.fotoUrl) {
+                  <img [src]="member.fotoUrl" referrerpolicy="no-referrer" [alt]="member.memberName" class="mini-avatar-img" />
+                } @else {
+                  <span>{{ member.avatarEmoji || '👤' }}</span>
+                }
+              </div>
+              <div>
+                <strong class="member-spend-name">{{ member.memberName }}</strong>
+                <div class="member-parts-badges">
+                  @for (part of member.parts; track part.ocasion) {
+                    <span class="part-pill" [title]="part.ocasion + ': ' + (part.total | number:'1.2-2') + ' €'">
+                      {{ part.icon }} {{ part.ocasion }}: <strong>{{ part.total | number:'1.2-2' }} €</strong>
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="member-spend-amount">
+              <span class="amount-number">{{ member.totalSpent | number:'1.2-2' }} €</span>
+              <span class="amount-sublabel">Total persona</span>
+            </div>
+          </div>
+        }
+
+        <div class="spend-grand-total-row">
+          <span>Total acumulado en compras:</span>
+          <strong>{{ totalBoughtSpent() | number:'1.2-2' }} €</strong>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- RESERVATIONS LIST -->
+  @if (reservations.length === 0) {
+    <div class="empty-reservations card">
+      <span class="empty-icon">🛍️</span>
+      <h3>Aún no has reservado ningún regalo</h3>
+      <p>Explora las listas de deseos de tu familia y reserva lo que quieras regalarles.</p>
+    </div>
+  } @else {
+    <div class="reservations-grid">
+      @for (item of reservations; track item.id || item.item) {
+        <div class="res-item card" [class.is-bought]="item.estado === 'comprado'">
+          @if (item.imagen) {
+            <img [src]="item.imagen" [alt]="item.item" referrerpolicy="no-referrer" class="res-img" />
+          }
+
+          <div class="res-details">
+            <div class="res-top">
+              <span class="recipient-tag">
+                Para: <strong>{{ item.dueno }}</strong>
+                <span class="badge-ocasion">
+                  {{ item.ocasion === 'Reyes Magos' ? '👑' : item.ocasion === 'Cumpleaños' ? '🎂' : item.ocasion === 'Amigo invisible' ? '🎭' : '🎁' }} {{ item.ocasion || 'Reyes Magos' }}
+                </span>
+              </span>
+              <span class="res-price">{{ item.precio | number:'1.2-2' }} €</span>
+            </div>
+
+            <h4 class="res-title">{{ item.item }}</h4>
+
+            @if (item.descripcion) {
+              <p class="res-desc">{{ item.descripcion }}</p>
+            }
+
+            <div class="res-bottom-row">
+              @if (item.url) {
+                <a [href]="item.url" target="_blank" rel="noopener noreferrer" class="res-link">
+                  🔗 Ver en tienda
+                </a>
+              }
+
+              <div class="res-actions">
+                <button
+                  class="btn btn-sm"
+                  [class.btn-success]="item.estado === 'comprado'"
+                  [class.btn-secondary]="item.estado !== 'comprado'"
+                  (click)="onToggleBought(item)"
+                  title="Cambiar estado"
+                >
+                  {{ item.estado === 'comprado' ? '✅ Ya comprado' : '🛍️ Marcar comprado' }}
+                </button>
+
+                <button
+                  class="btn btn-sm btn-danger icon-cancel-btn"
+                  (click)="onCancel(item)"
+                  title="Liberar reserva"
+                >
+                  ✕ Liberar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

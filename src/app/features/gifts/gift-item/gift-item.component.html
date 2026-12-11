@@ -1,0 +1,237 @@
+<div
+  class="gift-card card animate-fade-in"
+  [class.gift-reserved-other]="!isMyList && isReservedByOther && shouldShowReservations"
+  [class.gift-reserved-me]="!isMyList && isReservedByMe"
+>
+  <div class="gift-body">
+    <!-- Left: Product Image if available -->
+    @if (gift.imagen) {
+      <div class="gift-image-col">
+        <img [src]="gift.imagen" [alt]="gift.item" referrerpolicy="no-referrer" class="gift-img" />
+      </div>
+    }
+
+    <!-- Right/Main: Product Information -->
+    <div class="gift-main-col">
+      <div class="gift-top-row">
+        <div class="badges-row">
+          <span class="badge" [ngClass]="priorityClass">
+            {{ priorityIcon }} {{ gift.prioridad }}
+          </span>
+          @if (gift.categoria) {
+            <span class="badge badge-category">🏷️ {{ gift.categoria }}</span>
+          }
+          @if (gift.tienda) {
+            <span class="badge badge-category">🏬 {{ gift.tienda }}</span>
+          }
+          @if (isMyList && myWishlists().length > 1 && giftListNames.length > 0) {
+            <span class="badge badge-lists-info" title="Listas en las que aparece este producto">
+              📋 {{ giftListNames.join(' · ') }}
+            </span>
+          }
+        </div>
+
+        <div class="price-tag">
+          {{ gift.precio | number:'1.2-2' }} €
+        </div>
+      </div>
+
+      <h4 class="gift-title">{{ gift.item }}</h4>
+
+      @if (gift.descripcion) {
+        <p class="gift-description">{{ gift.descripcion }}</p>
+      }
+
+      @if (gift.url) {
+        <div class="gift-link-row">
+          <a [href]="gift.url" target="_blank" rel="noopener noreferrer" class="product-link">
+            🔗 Ver en {{ gift.tienda || 'la tienda web' }} ↗
+          </a>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ACTION BAR -->
+  <div class="gift-actions">
+    <!-- IF OWNER'S LIST: Secret reservation state is completely hidden! -->
+    @if (isMyList) {
+      <div class="owner-tools">
+        @if (myWishlists().length > 1) {
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary list-transfer-btn"
+            [class.active-transfer]="listActionMode() === 'move'"
+            (click)="openMovePanel()"
+            title="Mover este producto a otra lista tuya"
+          >
+            ⇄ Mover a lista
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary list-transfer-btn"
+            [class.active-transfer]="listActionMode() === 'add'"
+            (click)="openAddPanel()"
+            title="Agregar este producto también a otra lista tuya"
+          >
+            ➕ Agregar a lista
+          </button>
+          @if (effectiveGiftListIds.length > 1 && currentWishlistId) {
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              (click)="onRemoveFromCurrentList()"
+              title="Quitar solo de esta lista (se mantendrá en tus otras listas)"
+            >
+              ✕ Quitar de aquí
+            </button>
+          }
+        }
+        <button class="btn btn-sm btn-secondary" (click)="onEdit()" title="Editar este deseo">
+          ✏️ Editar
+        </button>
+        <button class="btn btn-sm btn-danger" (click)="onDelete()" title="Eliminar definitivamente">
+          🗑️ Eliminar
+        </button>
+      </div>
+    } @else {
+      <!-- GUEST / OTHER FAMILY MEMBER VIEW -->
+      <div class="guest-tools">
+        <!-- 1. Reserved by Current User -->
+        @if (isReservedByMe) {
+          <div class="status-badge status-mine">
+            <span>{{ isBoughtByMe ? '🎉 Ya lo has comprado' : '✅ Reservado por ti' }}</span>
+            @if (gift.ocasion) {
+              <span class="badge-ocasion">({{ gift.ocasion }})</span>
+            }
+          </div>
+
+          @if (!isBoughtByMe) {
+            <button class="btn btn-sm btn-success" (click)="onMarkBought()" title="Marcar como ya comprado">
+              🛍️ Ya lo compré
+            </button>
+          }
+          <button class="btn btn-sm btn-secondary cancel-res" (click)="onCancelReservation()" title="Cancelar reserva">
+            ✕ Anular
+          </button>
+        }
+
+        <!-- 2. Reserved by Someone Else -->
+        @else if (isReservedByOther) {
+          @if (shouldShowReservations) {
+            <div class="status-badge status-other">
+              <span>{{ gift.estado === 'comprado' ? '🛍️ Ya comprado' : '🔒 Reservado' }} por {{ gift.comprador }}</span>
+              @if (gift.ocasion) {
+                <span class="badge-ocasion">({{ gift.ocasion }})</span>
+              }
+            </div>
+            @if (isAdmin) {
+              <button class="btn btn-sm btn-secondary" (click)="onCancelReservation()" title="Liberar como Admin">
+                👑 Liberar reserva
+              </button>
+            }
+          }
+        }
+
+        <!-- 3. Available for Gifting -->
+        @else {
+          <div class="available-actions">
+            <!-- Occasion Selector (defaults to Reyes Magos) -->
+            <div class="occasion-select-wrap">
+              <select class="occasion-select" [(ngModel)]="selectedOccasion" title="Selecciona la ocasión">
+                <option value="Reyes Magos">👑 Reyes Magos</option>
+                <option value="Amigo invisible">🎭 Amigo invisible</option>
+                <option value="Cumpleaños">🎂 Cumpleaños</option>
+                <option value="Otros">🎁 Otros</option>
+              </select>
+            </div>
+
+            <button class="btn btn-sm btn-primary" (click)="onReserve()">
+              🎁 Reservar
+            </button>
+            <button class="btn btn-sm btn-success" (click)="onMarkBought()">
+              🛍️ Lo tengo
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (isAdmin) {
+        <div class="admin-actions">
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary admin-edit-btn"
+            (click)="$event.stopPropagation(); onEdit()"
+            title="Editar este deseo como Administrador"
+          >
+            ✏️ Editar
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm btn-danger admin-delete-btn"
+            (click)="$event.stopPropagation(); onDelete()"
+            title="Eliminar este regalo definitivamente (Admin)"
+          >
+            🗑️ Borrar
+          </button>
+        </div>
+      }
+    }
+  </div>
+
+  @if (isMyList && actionFeedback()) {
+    <div class="list-action-feedback animate-fade-in">
+      {{ actionFeedback() }}
+    </div>
+  }
+
+  @if (isMyList && listActionMode() !== 'none') {
+    <div class="list-transfer-panel animate-fade-in">
+      @if (listActionMode() === 'move') {
+        @if (otherListsForMove.length === 0) {
+          <span class="transfer-label">No tienes otras listas disponibles.</span>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="closeListPanel()">Cerrar</button>
+        } @else {
+          <span class="transfer-label">⇄ Mover este regalo a:</span>
+          <select
+            class="occasion-select"
+            [ngModel]="targetListId()"
+            (ngModelChange)="targetListId.set($event)"
+          >
+            @for (wl of otherListsForMove; track wl.id) {
+              <option [value]="wl.id">{{ wl.nombre }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-sm btn-primary" (click)="confirmMoveToList()">
+            Confirmar mover
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="closeListPanel()">
+            Cancelar
+          </button>
+        }
+      } @else if (listActionMode() === 'add') {
+        @if (unaddedListsForAdd.length === 0) {
+          <span class="transfer-label">✅ Este regalo ya está incluido en todas tus listas.</span>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="closeListPanel()">Cerrar</button>
+        } @else {
+          <span class="transfer-label">➕ Agregar también a:</span>
+          <select
+            class="occasion-select"
+            [ngModel]="targetListId()"
+            (ngModelChange)="targetListId.set($event)"
+          >
+            @for (wl of unaddedListsForAdd; track wl.id) {
+              <option [value]="wl.id">{{ wl.nombre }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-sm btn-success" (click)="confirmAddToList()">
+            Confirmar agregar
+          </button>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="closeListPanel()">
+            Cancelar
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

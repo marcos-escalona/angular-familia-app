@@ -1,0 +1,96 @@
+<!-- FLOATING HELP TRIGGER BUTTON -->
+<button
+  class="floating-ai-help-btn"
+  (click)="helpService.toggle()"
+  title="Ayuda con IA sobre el uso de la web"
+>
+  <span class="ai-sparkle">✨</span>
+  <span class="ai-label">Ayuda IA</span>
+</button>
+
+<!-- HELP CHAT MODAL / DRAWER -->
+@if (helpService.isOpen()) {
+  <div class="ai-help-overlay animate-fade-in" (click)="helpService.close()">
+    <div class="ai-chat-card card" (click)="$event.stopPropagation()">
+      <!-- HEADER -->
+      <div class="chat-header">
+        <div class="header-info">
+          <div class="bot-avatar">🤖</div>
+          <div>
+            <h4>Asistente de Ayuda</h4>
+            <span class="bot-status">● En línea | Guía de la interfaz y herramientas</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-clear-chat" (click)="helpService.clearChat()" title="Limpiar conversación">
+            🗑️
+          </button>
+          <button class="btn-close-modal" (click)="helpService.close()" title="Cerrar">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- QUICK SUGGESTIONS -->
+      <div class="quick-prompts-bar">
+        <span class="prompts-title">Preguntas frecuentes:</span>
+        <div class="prompts-scroll">
+          @for (p of quickPrompts; track p) {
+            <button class="prompt-chip" (click)="selectQuickPrompt(p)">
+              {{ p }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- MESSAGES SCROLL CONTAINER -->
+      <div class="chat-messages" #chatScroll>
+        @for (msg of helpService.messages(); track msg.id) {
+          <div class="message-row" [class.is-user]="msg.sender === 'user'" [class.is-bot]="msg.sender === 'assistant'">
+            @if (msg.sender === 'assistant') {
+              <div class="msg-avatar">🤖</div>
+            }
+            <div class="message-bubble">
+              <p class="message-text">{{ msg.text }}</p>
+            </div>
+            @if (msg.sender === 'user') {
+              <div class="msg-avatar user-msg-avatar">👤</div>
+            }
+          </div>
+        }
+
+        @if (helpService.isLoading()) {
+          <div class="message-row is-bot animate-fade-in">
+            <div class="msg-avatar">🤖</div>
+            <div class="message-bubble typing-bubble">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- INPUT BAR -->
+      <form class="chat-input-bar" (ngSubmit)="send()">
+        <input
+          type="text"
+          class="chat-input"
+          placeholder="Pregunta sobre cómo usar la web o sus funciones..."
+          [ngModel]="inputQuestion()"
+          (ngModelChange)="inputQuestion.set($event)"
+          name="pregunta"
+          [disabled]="helpService.isLoading()"
+        />
+        <button
+          type="submit"
+          class="btn btn-primary send-btn"
+          [disabled]="!inputQuestion().trim() || helpService.isLoading()"
+        >
+          Enviar ➤
+        </button>
+      </form>
+    </div>
+  </div>
+}
+

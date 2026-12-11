@@ -1,0 +1,95 @@
+<div class="suggestion-box-container">
+  <div class="suggestion-box-card card animate-fade-in">
+    <div class="suggestion-header">
+      <div class="header-icon-box">
+        <span class="bulb-icon">💡</span>
+      </div>
+      <div>
+        <h2>Buzón de Sugerencias</h2>
+        <p class="subtitle">
+          ¿Tienes alguna idea para mejorar la aplicación o has notado algo que podríamos hacer más cómodo?
+          Envía tu propuesta con capturas de pantalla si lo deseas; el administrador las revisará personalmente.
+        </p>
+      </div>
+    </div>
+
+    @if (successMsg()) {
+      <div class="alert alert-success alert-prominent animate-fade-in" role="alert">
+        <span class="alert-icon">🎉</span>
+        <div class="alert-content">{{ successMsg() }}</div>
+      </div>
+    }
+
+    @if (errorMsg()) {
+      <div class="alert alert-danger alert-prominent animate-fade-in" role="alert">
+        <span class="alert-icon">⚠️</span>
+        <div class="alert-content">{{ errorMsg() }}</div>
+      </div>
+    }
+
+  <form (ngSubmit)="onSubmit()" class="suggestion-form">
+    <div class="form-group">
+      <label class="form-label">Título de la sugerencia o mejora *</label>
+      <input
+        type="text"
+        class="input-field"
+        placeholder="Ej. Añadir modo noche automático, recordatorio de cumpleaños..."
+        [ngModel]="titulo()"
+        (ngModelChange)="titulo.set($event)"
+        name="titulo"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Explicación detallada *</label>
+      <textarea
+        class="textarea-field"
+        rows="4"
+        placeholder="Cuéntanos en detalle qué te gustaría que tuviese la web o qué cambiarías para que sea más útil..."
+        [ngModel]="descripcion()"
+        (ngModelChange)="descripcion.set($event)"
+        name="descripcion"
+        required
+      ></textarea>
+    </div>
+
+    <!-- Captura de pantalla / Imagen -->
+    <div class="form-group">
+      <label class="form-label">Captura de pantalla o imagen de ayuda (Opcional)</label>
+      <div class="screenshot-uploader">
+        <label class="upload-btn">
+          <span>📸 Adjuntar captura / imagen</span>
+          <input
+            type="file"
+            accept="image/*"
+            (change)="onFileSelected($event)"
+            style="display: none;"
+          />
+        </label>
+        <span class="upload-hint">Puedes subir una captura para que el administrador entienda mejor tu sugerencia (máx. 3MB)</span>
+      </div>
+
+      @if (previewImage()) {
+        <div class="image-preview-wrap animate-fade-in">
+          <img [src]="previewImage()" alt="Captura adjunta" class="preview-img" />
+          <button type="button" class="btn btn-sm btn-danger remove-img-btn" (click)="removeScreenshot()">
+            ✕ Quitar imagen
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="submit"
+        class="btn btn-primary submit-btn"
+        [disabled]="isSubmitting()"
+      >
+        {{ isSubmitting() ? 'Enviando sugerencia...' : '🚀 Enviar Sugerencia al Administrador' }}
+      </button>
+    </div>
+  </form>
+</div>
+</div>
+

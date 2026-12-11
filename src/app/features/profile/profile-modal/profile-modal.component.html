@@ -1,0 +1,95 @@
+<div class="modal-backdrop" (click)="onClose()">
+  <div class="modal-content card animate-fade-in" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="user-intro">
+        <div class="user-avatar">
+          @if (profile?.fotoUrl) {
+            <img [src]="profile?.fotoUrl" referrerpolicy="no-referrer" alt="Foto perfil" class="avatar-img" />
+          } @else {
+            <span>{{ profile?.avatarEmoji || '🎁' }}</span>
+          }
+        </div>
+        <div>
+          <h3>{{ profile?.nombre || memberName }}</h3>
+          <p class="user-subtitle">Guía de tallas y preferencias para acertar con su regalo</p>
+        </div>
+      </div>
+      <button class="close-btn" (click)="onClose()" title="Cerrar">✕</button>
+    </div>
+
+    <div class="modal-body">
+      @if (!profile) {
+        <div class="empty-profile">
+          <p>ℹ️ {{ memberName }} aún no ha rellenado sus tallas en su perfil.</p>
+        </div>
+      } @else {
+        <!-- TALLAS SECTION -->
+        <div class="section-block">
+          <h4 class="section-title">📏 Tallas exactas</h4>
+          <div class="sizes-grid">
+            <div class="size-box">
+              <span class="size-icon">👟</span>
+              <span class="size-label">Calzado</span>
+              <span class="size-val">{{ profile.tallaCalzado || 'No indicada' }}</span>
+            </div>
+            <div class="size-box">
+              <span class="size-icon">👕</span>
+              <span class="size-label">Ropa</span>
+              <span class="size-val">{{ profile.tallaRopa || 'No indicada' }}</span>
+            </div>
+            <div class="size-box">
+              <span class="size-icon">💍</span>
+              <span class="size-label">Anillo</span>
+              <span class="size-val">{{ profile.tallaAnillo || 'No indicada' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GUSTOS Y AFICIONES -->
+        @if (profile.generosFavoritos) {
+          <div class="section-block">
+            <h4 class="section-title">📚🎮 Libros, videojuegos y aficiones favoritas</h4>
+            <div class="info-card info-card-blue">
+              <p>{{ profile.generosFavoritos }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- ALERGIAS -->
+        @if (profile.alergiasRestricciones) {
+          <div class="section-block">
+            <h4 class="section-title">⚠️ Alergias o restricciones alimentarias</h4>
+            <div class="info-card info-card-warning">
+              <p>{{ profile.alergiasRestricciones }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- NO REGALAR -->
+        @if (profile.noRegalar) {
+          <div class="section-block">
+            <h4 class="section-title">🚫 Lo que NO le gusta o ya tiene de sobra</h4>
+            <div class="info-card info-card-danger">
+              <p>{{ profile.noRegalar }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- BIOGRAFIA / NOTAS -->
+        @if (profile.biografia) {
+          <div class="section-block">
+            <h4 class="section-title">💬 Nota personal</h4>
+            <div class="info-card info-card-neutral">
+              <p>{{ profile.biografia }}</p>
+            </div>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-primary" (click)="onClose()">Entendido</button>
+    </div>
+  </div>
+</div>
+

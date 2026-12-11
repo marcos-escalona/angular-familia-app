@@ -1,0 +1,196 @@
+<div class="profile-card card animate-fade-in">
+  <div class="profile-header">
+    <div class="avatar-selector-section">
+      <div class="current-avatar">
+        @if (fotoUrl) {
+          <img [src]="fotoUrl" referrerpolicy="no-referrer" alt="Avatar" class="avatar-photo" />
+        } @else {
+          <span class="avatar-symbol">{{ avatarEmoji || '🎁' }}</span>
+        }
+      </div>
+      <div>
+        <h2>Mi Perfil & Preferencias</h2>
+        <p class="header-desc">Personaliza tu icono, nombre y tallas para que tu familia acierte siempre con tus regalos</p>
+      </div>
+    </div>
+
+    <!-- Gestión de Icono / Avatar -->
+    <div class="avatar-controls-box">
+      <!-- Selector de Emojis -->
+      <div class="emoji-picker">
+        <span class="emoji-label">Elige un icono emoji:</span>
+        <div class="emojis-row">
+          @for (e of emojis; track e) {
+            <button
+              type="button"
+              class="emoji-btn"
+              [class.active]="!fotoUrl && avatarEmoji === e"
+              (click)="selectEmoji(e)"
+              [title]="'Elegir ' + e"
+            >
+              {{ e }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Acciones de Avatar: Borrar/Volver a la normalidad, Restaurar Gmail, Subir foto -->
+      <div class="avatar-actions-row">
+        @if (fotoUrl || (avatarEmoji && avatarEmoji !== '🎁')) {
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary reset-avatar-btn"
+            (click)="resetToDefault()"
+            title="Borrar icono personalizado y volver al icono por defecto de la aplicación"
+          >
+            🗑️ Borrar icono / Volver a la normalidad
+          </button>
+        }
+
+        @if (authService.currentUser()?.googlePhotoUrl && fotoUrl !== authService.currentUser()?.googlePhotoUrl) {
+          <button
+            type="button"
+            class="btn btn-sm btn-secondary restore-gmail-btn"
+            (click)="restoreGooglePhoto()"
+            title="Usar la foto de tu cuenta de Google / Gmail"
+          >
+            🔄 Usar foto de Google
+          </button>
+        }
+
+        <label class="btn btn-sm btn-secondary upload-photo-btn">
+          📷 Cambiar foto
+          <input type="file" accept="image/*" (change)="onImageFileSelected($event)" style="display: none;" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  @if (saveSuccess()) {
+    <div class="alert alert-success animate-fade-in">
+      {{ saveSuccess() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger animate-fade-in">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <form (ngSubmit)="onSave()" class="profile-form">
+    <!-- BASIC INFO -->
+    <div class="form-group">
+      <label class="form-label">Tu Nombre Familiar *</label>
+      <input
+        type="text"
+        class="input-field"
+        placeholder="Ej. Marcos, Mamá, Tío Alberto..."
+        [(ngModel)]="nombre"
+        name="nombre"
+        required
+      />
+    </div>
+
+    <!-- TALLAS -->
+    <div class="section-title-box">
+      <h3>📏 Mis Tallas</h3>
+      <p>Evita sorpresas y devoluciones</p>
+    </div>
+
+    <div class="sizes-row">
+      <div class="form-group flex-1">
+        <label class="form-label">👟 Talla de Calzado</label>
+        <input
+          type="text"
+          class="input-field"
+          placeholder="Ej. 42, 38.5"
+          [(ngModel)]="tallaCalzado"
+          name="tallaCalzado"
+        />
+      </div>
+
+      <div class="form-group flex-1">
+        <label class="form-label">👕 Talla de Ropa</label>
+        <input
+          type="text"
+          class="input-field"
+          placeholder="Ej. M, L, 40, XL"
+          [(ngModel)]="tallaRopa"
+          name="tallaRopa"
+        />
+      </div>
+
+      <div class="form-group flex-1">
+        <label class="form-label">💍 Talla de Anillo</label>
+        <input
+          type="text"
+          class="input-field"
+          placeholder="Ej. 14, 54mm"
+          [(ngModel)]="tallaAnillo"
+          name="tallaAnillo"
+        />
+      </div>
+    </div>
+
+    <!-- GUSTOS Y AFICIONES -->
+    <div class="section-title-box">
+      <h3>🎨 Gustos & Aficiones</h3>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">📚🎮 Géneros favoritos de libros, música, cine o videojuegos</label>
+      <input
+        type="text"
+        class="input-field"
+        placeholder="Ej. Novela histórica, RPGs de fantasía, Rock de los 80, Marvel..."
+        [(ngModel)]="generosFavoritos"
+        name="generosFavoritos"
+      />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">⚠️ Alergias o restricciones alimentarias</label>
+      <input
+        type="text"
+        class="input-field"
+        placeholder="Ej. Celíaco (sin gluten), intolerancia a lactosa, vegetariano..."
+        [(ngModel)]="alergiasRestricciones"
+        name="alergiasRestricciones"
+      />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">🚫 Cosas que NO te gustan o que ya tienes de sobra</label>
+      <textarea
+        class="input-field"
+        rows="2"
+        placeholder="Ej. Nada de tazas ni bufandas, ya tengo auriculares bluetooth..."
+        [(ngModel)]="noRegalar"
+        name="noRegalar"
+      ></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">💡 Nota o mensaje personal para la familia</label>
+      <textarea
+        class="input-field"
+        rows="2"
+        placeholder="Ej. Cualquier detalle hecho a mano o una experiencia juntos me hace feliz."
+        [(ngModel)]="biografia"
+        name="biografia"
+      ></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary save-btn" [disabled]="isSaving()">
+        @if (isSaving()) {
+          Guardando cambios...
+        } @else {
+          💾 Guardar Mi Perfil y Tallas
+        }
+      </button>
+    </div>
+  </form>
+</div>
+

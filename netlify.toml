@@ -1,0 +1,18 @@
+[build]
+  command = "npm run build"
+  publish = "dist/angular-familia-app/browser"
+  functions = "netlify/functions"
+
+[build.environment]
+  SECRETS_SCAN_ENABLED = "false"
+
+[dev]
+  command = "npm start"
+  port = 8888
+  targetPort = 4200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.csr.html"
+  status = 200
+

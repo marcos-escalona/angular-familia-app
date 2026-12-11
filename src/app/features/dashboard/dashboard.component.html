@@ -1,0 +1,1816 @@
+<div class="dashboard-layout">
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="header-left-col">
+        <!-- BOTÓN DESPLEGABLE DE MENÚ LATERAL IZQUIERDO (SIN PUNTO ROJO) -->
+        <button class="btn-menu-drawer" (click)="toggleSidebar()" title="Abrir menú lateral">
+          <span class="hamburger-icon">☰</span>
+          <span class="menu-label">Menú</span>
+        </button>
+
+        <div class="brand" (click)="setTab('family')">
+          <span class="brand-icon">🎁</span>
+          <div class="brand-text">
+            <span class="brand-title">Lista Familiar</span>
+            <span class="brand-tag">Regalos & Deseos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Selector de Grupo Activo -->
+        <button
+          class="group-selector-btn"
+          (click)="groupService.openGroupModal()"
+          [title]="groupService.activeGroup() ? 'Grupo activo: ' + groupService.activeGroup()?.nombre + '. Pulsa para cambiar de grupo.' : 'Seleccionar grupo familiar'"
+        >
+          <span class="group-icon">👥</span>
+          <span class="group-name">{{ groupService.activeGroup()?.nombre || 'Elegir Grupo' }}</span>
+          <span class="group-chevron">▾</span>
+        </button>
+
+        <!-- Add Gift Quick Button -->
+        <button class="btn btn-sm btn-primary add-quick-btn" (click)="openAddGift()">
+          <span>+ Añadir Deseo</span>
+        </button>
+
+        <!-- User Profile Pill -->
+        <div class="user-pill" (click)="setTab('profile')" title="Ver mi perfil">
+          <div class="user-pill-avatar">
+            @if (currentUser()?.fotoUrl) {
+              <img [src]="currentUser()?.fotoUrl" referrerpolicy="no-referrer" alt="Avatar" class="avatar-img-sm" />
+            } @else {
+              <span>{{ currentUser()?.avatarEmoji || '🎁' }}</span>
+            }
+          </div>
+          <span class="user-pill-name">{{ currentUser()?.nombre }}</span>
+          @if (isAdmin()) {
+            <span class="crown-badge" title="Administrador">👑</span>
+          }
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button
+          class="icon-toggle-btn"
+          (click)="themeService.toggleTheme()"
+          [title]="themeService.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        >
+          {{ themeService.isDark() ? '☀️' : '🌙' }}
+        </button>
+
+        <!-- Logout Button -->
+        <button class="icon-toggle-btn logout-btn" (click)="logout()" title="Cerrar sesión">
+          🚪
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="dashboard-body">
+    <!-- MENÚ LATERAL IZQUIERDO (REQUISITO 6 Y REQUISITO ACTUAL) -->
+    <aside
+      class="dashboard-sidebar"
+      [class.open]="isSidebarOpen()"
+      [class.desktop-hidden]="isSidebarHiddenDesktop()"
+      aria-label="Menú principal de navegación"
+    >
+      <!-- Cabecera de cierre rápido en móvil (sin duplicar el título de la marca) -->
+      <div class="sidebar-mobile-close">
+        <span class="sidebar-mobile-title">Menú de Navegación</span>
+        <button class="sidebar-close-btn" (click)="closeSidebar()" title="Cerrar menú lateral">✕</button>
+      </div>
+
+      <!-- Perfil rápido en sidebar -->
+      <div class="sidebar-user-card" (click)="setTab('profile')">
+        <div class="sidebar-user-avatar">
+          @if (currentUser()?.fotoUrl) {
+            <img [src]="currentUser()?.fotoUrl" referrerpolicy="no-referrer" alt="Avatar" class="avatar-img-sm" />
+          } @else {
+            <span>{{ currentUser()?.avatarEmoji || '🎁' }}</span>
+          }
+        </div>
+        <div class="sidebar-user-info">
+          <strong>{{ currentUser()?.nombre }}</strong>
+          <span class="sidebar-user-email">{{ currentUser()?.email }}</span>
+        </div>
+        @if (isAdmin()) {
+          <span class="crown-badge" title="Administrador">👑</span>
+        }
+      </div>
+
+      <!-- Selector / Indicador de grupo activo en sidebar -->
+      <div class="sidebar-group-card">
+        <div class="sidebar-group-info">
+          <span class="s-icon">👥</span>
+          <div class="s-text-wrap">
+            <span class="s-label">Grupo activo:</span>
+            <strong class="s-group-name" [title]="groupService.activeGroup()?.nombre || 'Ninguno seleccionado'">{{ groupService.activeGroup()?.nombre || 'Ninguno seleccionado' }}</strong>
+          </div>
+        </div>
+        <button class="btn-sidebar-group-change" (click)="groupService.openGroupModal(); closeSidebar()" title="Cambiar de grupo">
+          Cambiar
+        </button>
+      </div>
+
+      <!-- Lista de Opciones de Navegación del Usuario -->
+      <nav class="sidebar-nav">
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'family'"
+          (click)="setTab('family')"
+        >
+          <span class="nav-item-icon">👥</span>
+          <span class="nav-item-text">Listas del Grupo</span>
+        </button>
+
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'my-list'"
+          (click)="setTab('my-list')"
+        >
+          <span class="nav-item-icon">✨</span>
+          <span class="nav-item-text">Mi Lista de Deseos</span>
+          @if (myGiftsCount() > 0) {
+            <span class="sidebar-badge">{{ myGiftsCount() }}</span>
+          }
+        </button>
+
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'reservations'"
+          (click)="setTab('reservations')"
+        >
+          <span class="nav-item-icon">🛍️</span>
+          <span class="nav-item-text">Mis Reservas</span>
+          @if (reservationsCount() > 0) {
+            <span class="sidebar-badge badge-highlight">{{ reservationsCount() }}</span>
+          }
+        </button>
+
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'profile'"
+          (click)="setTab('profile')"
+        >
+          <span class="nav-item-icon">📏</span>
+          <span class="nav-item-text">Mis Tallas & Gustos</span>
+        </button>
+
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'suggestions'"
+          (click)="setTab('suggestions')"
+        >
+          <span class="nav-item-icon">💡</span>
+          <span class="nav-item-text">Buzón de Sugerencias</span>
+        </button>
+
+        <button
+          class="sidebar-nav-item"
+          [class.active]="activeTab() === 'settings'"
+          (click)="setTab('settings')"
+        >
+          <span class="nav-item-icon">⚙️</span>
+          <span class="nav-item-text">Ajustes & Tema</span>
+        </button>
+
+        @if (isAdmin()) {
+          <div class="sidebar-divider"></div>
+          <button
+            class="sidebar-nav-item admin-sidebar-item"
+            [class.active]="activeTab() === 'admin' || activeTab() === 'groups'"
+            (click)="setTab('admin')"
+          >
+            <span class="nav-item-icon">🛡️</span>
+            <span class="nav-item-text">Panel de Administrador</span>
+          </button>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-secondary sidebar-logout-btn" (click)="logout()">
+          <span>🚪 Cerrar Sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Overlay para cerrar el menú lateral en dispositivos móviles -->
+    <div class="sidebar-backdrop" [class.show]="isSidebarOpen()" (click)="closeSidebar()"></div>
+
+    <!-- WRAPPER PRINCIPAL CON EL CONTENIDO -->
+    <div class="dashboard-main-wrapper">
+      <!-- MAIN BODY CONTENT -->
+      <main class="container main-content">
+    <!-- NOTIFICACIÓN DE INICIO DE SESIÓN: UNIRSE A GRUPO ACTIVO O NINGUNO -->
+    @if (showLoginGroupNotification()) {
+      <div class="login-group-notify-banner card animate-fade-in">
+        <div class="notify-icon-col">
+          <span class="notify-icon">👥</span>
+        </div>
+        <div class="notify-text-col">
+          <strong>¿Deseas unirte a algún grupo activo ahora?</strong>
+          <p>Puedes seleccionar o unirte a un grupo para compartir deseos, o continuar sin ninguno por ahora.</p>
+        </div>
+        <div class="notify-actions-col">
+          <button class="btn btn-sm btn-primary" (click)="onAcceptGroupNotification()">
+            🔍 Elegir / Unirme a un grupo
+          </button>
+          <button class="btn btn-sm btn-secondary" (click)="onDismissGroupNotification()">
+            ✕ Ninguno
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- AVISOS DE EXPULSIÓN DE GRUPO POR ADMINISTRADOR -->
+    @if (groupService.groupRemovalNotices().length > 0) {
+      <div class="removal-notices-container animate-fade-in">
+        @for (notice of groupService.groupRemovalNotices(); track notice.id) {
+          <div class="alert alert-danger alert-prominent removal-alert card animate-fade-in" role="alert">
+            <span class="removal-icon">🚫</span>
+            <div class="removal-content">
+              <strong>Has sido eliminado de un grupo</strong>
+              <p>
+                El administrador te ha eliminado del grupo <strong>«{{ notice.grupoNombre }}»</strong>.
+                Tus deseos y listas ya no se compartirán en ese grupo.
+              </p>
+            </div>
+            <button class="btn btn-sm btn-danger removal-dismiss-btn" (click)="groupService.dismissRemovalNotice(notice.id || '')">
+              Entendido ✕
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- AVISOS GLOBALES DE REGALOS ELIMINADOS POR FAMILIARES -->
+    @if (deletedNotices().length > 0) {
+      <div class="global-notices-container">
+        @for (notice of deletedNotices(); track notice.id) {
+          <div class="notice-alert card animate-fade-in">
+            <span class="notice-icon">⚠️</span>
+            <div class="notice-body">
+              <strong>¡Aviso de compra o reserva afectada!</strong>
+              <p>
+                <strong>{{ notice.dueno }}</strong> ha eliminado de su lista de deseos el regalo:
+                <em>«{{ notice.regaloItem }}»</em> ({{ notice.precio | number:'1.2-2' }} €), que tenías reservado o comprado.
+              </p>
+            </div>
+            <button class="btn btn-sm btn-secondary notice-dismiss-btn" (click)="dismissNotice(notice.id)">
+              Entendido ✕
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- TAB 1: FAMILY LISTS -->
+    @if (activeTab() === 'family') {
+      <div class="tab-pane animate-fade-in">
+        @if (!groupService.activeGroup()) {
+          <div class="no-group-card card animate-fade-in">
+            <div class="no-group-icon">👥</div>
+            <h3>No has seleccionado ningún grupo</h3>
+            <p>Elige un grupo familiar o de amigos para ver las listas de regalos de sus miembros y compartir tus deseos.</p>
+            <button class="btn btn-primary" (click)="groupService.openGroupModal()">
+              🔍 Elegir o Entrar a un Grupo
+            </button>
+          </div>
+        } @else {
+          <div class="tab-hero">
+            <div>
+              <div class="hero-group-title">
+                <h2>Listas de Deseos: <strong>{{ groupService.activeGroup()?.nombre }}</strong></h2>
+                <span class="group-active-tag">Grupo Activo</span>
+              </div>
+              <p>Descubre qué regalos quieren los integrantes de este grupo y resérvalos para darles una sorpresa</p>
+            </div>
+            <div class="hero-buttons">
+              <button class="btn btn-secondary switch-group-btn" (click)="groupService.openGroupModal()">
+                👥 Cambiar de Grupo
+              </button>
+              <button class="btn btn-primary" (click)="openAddGift()">
+                + Añadir a mi lista
+              </button>
+            </div>
+          </div>
+
+          <app-gift-list (editGift)="onEditGift($event)" />
+        }
+      </div>
+    }
+
+    <!-- TAB 2: MY OWN WISHLIST -->
+    @if (activeTab() === 'my-list') {
+      <div class="tab-pane animate-fade-in">
+        <!-- GESTOR DE MÚLTIPLES LISTAS POR GRUPO (REQUISITO 3) -->
+        <div class="my-wishlists-manager card">
+          <div class="wishlists-manager-top">
+            <div>
+              <h3 class="wishlists-manager-title">📋 Mis Listas de Regalos</h3>
+              @if (wishlistService.canCreateMultipleLists()) {
+                <p class="wishlists-manager-hint">
+                  Perteneces a {{ groupService.myJoinedGroups().length }} grupos: puedes crear varias listas e indicar en qué grupo aparece cada una (solo 1 lista por grupo).
+                </p>
+              } @else {
+                <p class="wishlists-manager-hint">
+                  Cuando pertenezcas a más de un grupo podrás crear varias listas independientes y elegir en qué grupo aparece cada una.
+                </p>
+              }
+            </div>
+
+            @if (wishlistService.canCreateMultipleLists()) {
+              <button
+                type="button"
+                class="btn btn-sm btn-secondary create-wishlist-btn"
+                (click)="showWishlistManagerForm() && !editingWishlist() ? closeWishlistManagerForm() : openCreateWishlistForm()"
+              >
+                {{ showWishlistManagerForm() && !editingWishlist() ? '✕ Cancelar' : '+ Nueva Lista para Grupo' }}
+              </button>
+            }
+          </div>
+
+          @if (wishlistFormSuccess()) {
+            <div class="alert alert-success alert-prominent animate-fade-in" style="margin-top: 12px;" role="alert">
+              <span class="alert-icon">✨</span>
+              <div class="alert-content">{{ wishlistFormSuccess() }}</div>
+            </div>
+          }
+
+          <!-- PESTAÑAS / TARJETAS DE LAS LISTAS DEL USUARIO -->
+          @if (wishlistService.myWishlists().length > 1 || wishlistService.canCreateMultipleLists()) {
+            <div class="wishlists-tabs-row">
+              @for (wl of wishlistService.myWishlists(); track wl.id) {
+                <div
+                  class="wishlist-pill-card"
+                  [class.active]="activeMyWishlistId() === wl.id"
+                  (click)="selectMyWishlist(wl.id)"
+                >
+                  <div class="wl-pill-main">
+                    <span class="wl-pill-name">
+                      {{ wl.esPrincipal ? '⭐' : '📋' }} {{ wl.nombre }}
+                    </span>
+                    <span class="wl-pill-count">{{ getWishlistGiftsCount(wl.id) }}</span>
+                  </div>
+
+                  <div class="wl-pill-groups">
+                    @if (getWishlistGroupNames(wl).length > 0) {
+                      @for (gName of getWishlistGroupNames(wl); track gName) {
+                        <span class="wl-group-tag">👥 {{ gName }}</span>
+                      }
+                    } @else {
+                      <span class="wl-group-tag wl-group-none">Sin grupo asignado</span>
+                    }
+                  </div>
+
+                  @if (activeMyWishlistId() === wl.id && groupService.myJoinedGroups().length > 0) {
+                    <div class="wl-pill-actions" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        class="wl-mini-btn"
+                        (click)="openEditWishlistForm(wl)"
+                        title="Configurar nombre o grupos de esta lista"
+                      >
+                        ✏️ Grupos / Nombre
+                      </button>
+                      @if (!wl.esPrincipal) {
+                        <button
+                          type="button"
+                          class="wl-mini-btn wl-mini-danger"
+                          (click)="onDeleteMyWishlist(wl)"
+                          title="Eliminar esta lista"
+                        >
+                          🗑️
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- FORMULARIO PARA CREAR O EDITAR LISTA Y ELEGIR EN QUÉ GRUPO APARECE -->
+          @if (showWishlistManagerForm()) {
+            <div class="wishlist-create-box animate-fade-in">
+              <h4>{{ editingWishlist() ? ('✏️ Editar «' + editingWishlist()?.nombre + '»') : '✨ Crear Nueva Lista de Regalos' }}</h4>
+
+              @if (wishlistFormError()) {
+                <div class="alert alert-danger alert-prominent" style="margin-top: 10px;" role="alert">
+                  <span class="alert-icon">⚠️</span>
+                  <div class="alert-content">{{ wishlistFormError() }}</div>
+                </div>
+              }
+
+              <div class="form-group" style="margin-top: 10px;">
+                <label class="form-label">Nombre de la lista *</label>
+                <input
+                  type="text"
+                  class="input-field"
+                  placeholder="Ej. Lista Familia, Amigo Invisible Trabajo, Cumpleaños..."
+                  [ngModel]="wishlistFormName()"
+                  (ngModelChange)="wishlistFormName.set($event)"
+                />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">
+                  👥 ¿En qué grupo(s) quieres que aparezca esta lista?
+                  <small class="exclusive-rule-hint">(Solo puede aparecer una lista tuya en cada grupo)</small>
+                </label>
+
+                <div class="wishlist-groups-selector">
+                  @for (grp of groupService.myJoinedGroups(); track grp.id) {
+                    <label
+                      class="wl-group-option"
+                      [class.checked]="isGroupCheckedInWishlistForm(grp.id)"
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="isGroupCheckedInWishlistForm(grp.id)"
+                        (change)="toggleGroupInWishlistForm(grp.id)"
+                      />
+                      <div class="wl-group-opt-info">
+                        <strong>👥 {{ grp.nombre }}</strong>
+                        <span class="wl-group-current">
+                          Lista actual en este grupo: <em>{{ getCurrentListNameInGroup(grp.id) }}</em>
+                        </span>
+                      </div>
+                    </label>
+                  }
+                </div>
+              </div>
+
+              <div class="wl-form-actions">
+                <button type="button" class="btn btn-sm btn-secondary" (click)="closeWishlistManagerForm()">
+                  Cancelar
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" (click)="onSaveWishlistForm()">
+                  {{ editingWishlist() ? '💾 Guardar cambios' : '✨ Crear lista' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- GIFT FORM (ADD / EDIT) -->
+        @if (showGiftForm()) {
+          <app-gift-form
+            [giftToEdit]="giftToEdit()"
+            [initialWishlistId]="activeMyWishlistId()"
+            (saved)="onGiftSaved()"
+            (cancelled)="onGiftCancelled()"
+          />
+        } @else {
+          <div class="my-list-banner card">
+            <div class="my-list-intro">
+              <span class="gift-hero-icon">✨</span>
+              <div>
+                <h3>¿Qué te gustaría que te regalen?</h3>
+                <p>
+                  Pega un enlace de tienda, indica una URL de foto o sube una imagen. Se añadirá a
+                  <strong>{{ activeMyWishlist()?.nombre || 'tu lista' }}</strong>.
+                </p>
+              </div>
+            </div>
+            <button class="btn btn-primary" (click)="openAddGift()">
+              + Añadir nuevo regalo
+            </button>
+          </div>
+        }
+
+        <!-- MY OWN GIFTS LIST -->
+        <div class="my-wishes-section">
+          <div class="section-title-row">
+            <h3>
+              🎁 {{ activeMyWishlist()?.nombre || 'Mis Regalos Deseados' }} ({{ activeMyWishlistGiftsCount() }})
+            </h3>
+          </div>
+          <app-gift-list
+            [showOnlyMine]="true"
+            [selectedWishlistId]="activeMyWishlistId()"
+            (editGift)="onEditGift($event)"
+          />
+        </div>
+      </div>
+    }
+
+    <!-- TAB 3: MY RESERVATIONS FOR OTHERS -->
+    @if (activeTab() === 'reservations') {
+      <div class="tab-pane animate-fade-in">
+        <app-my-reservations />
+      </div>
+    }
+
+    <!-- TAB 4: MY PROFILE & SIZES -->
+    @if (activeTab() === 'profile') {
+      <div class="tab-pane animate-fade-in">
+        <app-profile-editor />
+      </div>
+    }
+
+    <!-- TAB 5: SETTINGS -->
+    @if (activeTab() === 'settings') {
+      <div class="tab-pane animate-fade-in">
+        <div class="settings-card card">
+          <h2>⚙️ Ajustes de la Aplicación</h2>
+
+          <div class="setting-item">
+            <div class="setting-text">
+              <strong>Grupo Actual</strong>
+              <p>Actualmente estás en: <strong>{{ groupService.activeGroup()?.nombre || 'Ninguno seleccionado' }}</strong></p>
+            </div>
+            <button class="btn btn-secondary" (click)="groupService.openGroupModal()">
+              Cambiar Grupo
+            </button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-text">
+              <strong>Modo Oscuro</strong>
+              <p>Cambia el esquema de color de la interfaz a oscuro o claro</p>
+            </div>
+            <button
+              class="btn btn-secondary"
+              (click)="themeService.toggleTheme()"
+            >
+              {{ themeService.isDark() ? '☀️ Cambiar a Modo Claro' : '🌙 Activar Modo Oscuro' }}
+            </button>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-text">
+              <strong>Sesión Actual</strong>
+              <p>Conectado como <strong>{{ currentUser()?.nombre }}</strong> ({{ currentUser()?.email }})</p>
+            </div>
+            <button class="btn btn-danger" (click)="logout()">
+              Cerrar Sesión
+            </button>
+          </div>
+
+          @if (isAdmin()) {
+            <div class="admin-box">
+              <span class="admin-badge-lg">👑 Eres Administrador</span>
+              <p>Tienes permisos para supervisar grupos, listas de deseos, sugerencias de los usuarios, perfiles y errores.</p>
+              <button class="btn btn-sm btn-primary" style="margin-top: 10px;" (click)="setTab('admin')">
+                🛡️ Ir al Panel de Administrador
+              </button>
+            </div>
+          }
+
+
+
+
+        </div>
+      </div>
+    }
+
+    <!-- TAB: BUZÓN DE SUGERENCIAS (PARA TODOS LOS USUARIOS) -->
+    @if (activeTab() === 'suggestions') {
+      <div class="tab-pane animate-fade-in">
+        <app-suggestion-box />
+      </div>
+    }
+
+    <!-- TAB: PANEL DE ADMINISTRADOR (EXCLUSIVO ADMIN: 5 SECCIONES) -->
+    @if ((activeTab() === 'admin' || activeTab() === 'groups') && isAdmin()) {
+      <div class="tab-pane animate-fade-in">
+        <div class="admin-dashboard-panel card">
+          <div class="admin-panel-top">
+            <div class="admin-title-box">
+              <span class="admin-crown-badge">🛡️</span>
+              <div>
+                <h2>Panel de Administración</h2>
+                <p>Supervisa grupos, listas de deseos, sugerencias de los usuarios, perfiles y errores de la aplicación</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-NAVEGACIÓN DE LAS 5 SECCIONES EXACTAS -->
+          <div class="admin-subnav-bar">
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'groups'"
+              (click)="setAdminSection('groups')"
+            >
+              <span>👥 Grupos ({{ groupService.groups().length }})</span>
+            </button>
+
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'wishlists'"
+              (click)="setAdminSection('wishlists')"
+            >
+              <span>🎁 Listas de Deseos</span>
+            </button>
+
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'suggestions'"
+              (click)="setAdminSection('suggestions')"
+            >
+              <span>💡 Buzón de Sugerencias ({{ suggestionService.suggestions().length }})</span>
+            </button>
+
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'profiles'"
+              (click)="setAdminSection('profiles')"
+            >
+              <span>👤 Perfiles de Usuarios ({{ profileService.allProfilesList().length }})</span>
+            </button>
+
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'errors'"
+              (click)="setAdminSection('errors')"
+            >
+              <span>⚠️ Errores de la App ({{ errorLogService.errors().length }})</span>
+            </button>
+
+            <button
+              class="admin-tab-pill"
+              [class.active]="activeAdminSection() === 'diagnostics'"
+              (click)="setAdminSection('diagnostics')"
+            >
+              <span>🔍 Diagnóstico & Tests</span>
+            </button>
+          </div>
+
+          <!-- SECCIÓN 1: GRUPOS DE LOS USUARIOS -->
+          @if (activeAdminSection() === 'groups') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>👥 Gestión de Grupos de Usuarios</h3>
+                  <p class="section-hint">Crea, edita nombres, contraseñas y configura si las reservas son visibles o sorpresa.</p>
+                </div>
+                <button
+                  class="btn btn-primary"
+                  (click)="showAdminGroupForm.set(!showAdminGroupForm())"
+                >
+                  {{ showAdminGroupForm() ? '✕ Cerrar formulario' : '+ Crear Nuevo Grupo' }}
+                </button>
+              </div>
+
+              @if (groupActionSuccess()) {
+                <div class="alert alert-success alert-prominent animate-fade-in" role="alert">
+                  <span class="alert-icon">✅</span>
+                  <div class="alert-content">{{ groupActionSuccess() }}</div>
+                </div>
+              }
+
+              @if (groupActionError()) {
+                <div class="alert alert-danger alert-prominent animate-fade-in" role="alert">
+                  <span class="alert-icon">⚠️</span>
+                  <div class="alert-content">{{ groupActionError() }}</div>
+                </div>
+              }
+
+              <!-- FORMULARIO CREAR GRUPO -->
+              @if (showAdminGroupForm()) {
+                <div class="group-form-box card animate-fade-in">
+                  <h4>✨ Crear Nuevo Grupo</h4>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label class="form-label">Nombre del Grupo *</label>
+                      <input
+                        type="text"
+                        class="input-field"
+                        placeholder="Ej. Familia Pérez, Amigos Navidad, Primos..."
+                        [ngModel]="newGroupName()"
+                        (ngModelChange)="newGroupName.set($event)"
+                      />
+                    </div>
+
+                    <div class="form-group flex-1">
+                      <label class="form-label">Contraseña Segura *</label>
+                      <div class="password-input-wrap">
+                        <input
+                          [type]="showNewGroupPassword() ? 'text' : 'password'"
+                          class="input-field"
+                          placeholder="Contraseña del grupo"
+                          [ngModel]="newGroupPassword()"
+                          (ngModelChange)="newGroupPassword.set($event)"
+                        />
+                        <button
+                          type="button"
+                          class="toggle-eye-btn"
+                          (click)="showNewGroupPassword.set(!showNewGroupPassword())"
+                        >
+                          {{ showNewGroupPassword() ? '🙈' : '👁️' }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- OPCIÓN DE VISIBILIDAD DE RESERVAS (REQUISITO 5) -->
+                  <div class="form-group privacy-group-box">
+                    <label class="form-label">Visibilidad de reservas para este grupo:</label>
+                    <div class="privacy-selector-grid">
+                      <label class="privacy-option-card" [class.active]="newGroupMostrarReservas()">
+                        <input
+                          type="radio"
+                          name="newGroupPrivacy"
+                          [value]="true"
+                          [checked]="newGroupMostrarReservas()"
+                          (change)="newGroupMostrarReservas.set(true)"
+                        />
+                        <div class="privacy-option-text">
+                          <strong>👁️ Ver reservas y acumulado (Como estaba)</strong>
+                          <span>Los integrantes ven quién reservó cada regalo y el recuento total de dinero que lleva cada persona.</span>
+                        </div>
+                      </label>
+
+                      <label class="privacy-option-card" [class.active]="!newGroupMostrarReservas()">
+                        <input
+                          type="radio"
+                          name="newGroupPrivacy"
+                          [value]="false"
+                          [checked]="!newGroupMostrarReservas()"
+                          (change)="newGroupMostrarReservas.set(false)"
+                        />
+                        <div class="privacy-option-text">
+                          <strong>🙈 Modo sorpresa total (Ocultar reservas)</strong>
+                          <span>No indica nada de que se ha reservado ni la persona ni el dinero que lleva para máxima sorpresa.</span>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" (click)="showAdminGroupForm.set(false)">
+                      Cancelar
+                    </button>
+                    <button type="button" class="btn btn-primary" (click)="onCreateGroup()">
+                      💾 Guardar Grupo
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <!-- FORMULARIO EDITAR GRUPO -->
+              @if (editingGroup()) {
+                <div class="group-form-box card editing-box animate-fade-in">
+                  <h4>✏️ Modificar Grupo: {{ editingGroup()?.nombre }}</h4>
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label class="form-label">Nombre del Grupo</label>
+                      <input
+                        type="text"
+                        class="input-field"
+                        [ngModel]="editGroupName()"
+                        (ngModelChange)="editGroupName.set($event)"
+                      />
+                    </div>
+
+                    <div class="form-group flex-1">
+                      <label class="form-label">Nueva Contraseña</label>
+                      <div class="password-input-wrap">
+                        <input
+                          [type]="showEditGroupPassword() ? 'text' : 'password'"
+                          class="input-field"
+                          [ngModel]="editGroupPassword()"
+                          (ngModelChange)="editGroupPassword.set($event)"
+                        />
+                        <button
+                          type="button"
+                          class="toggle-eye-btn"
+                          (click)="showEditGroupPassword.set(!showEditGroupPassword())"
+                        >
+                          {{ showEditGroupPassword() ? '🙈' : '👁️' }}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- OPCIÓN DE PRIVACIDAD EN EDICIÓN -->
+                  <div class="form-group privacy-group-box">
+                    <label class="form-label">Visibilidad de reservas:</label>
+                    <div class="privacy-selector-grid">
+                      <label class="privacy-option-card" [class.active]="editGroupMostrarReservas()">
+                        <input
+                          type="radio"
+                          name="editGroupPrivacy"
+                          [value]="true"
+                          [checked]="editGroupMostrarReservas()"
+                          (change)="editGroupMostrarReservas.set(true)"
+                        />
+                        <div class="privacy-option-text">
+                          <strong>👁️ Ver reservas y dinero</strong>
+                          <span>Se muestra quién reservó y el dinero acumulado.</span>
+                        </div>
+                      </label>
+
+                      <label class="privacy-option-card" [class.active]="!editGroupMostrarReservas()">
+                        <input
+                          type="radio"
+                          name="editGroupPrivacy"
+                          [value]="false"
+                          [checked]="!editGroupMostrarReservas()"
+                          (change)="editGroupMostrarReservas.set(false)"
+                        />
+                        <div class="privacy-option-text">
+                          <strong>🙈 Modo sorpresa total</strong>
+                          <span>Ocultar reserva, persona y dinero acumulado.</span>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" (click)="cancelEditGroup()">
+                      Cancelar
+                    </button>
+                    <button type="button" class="btn btn-primary" (click)="onUpdateGroup()">
+                      💾 Guardar Cambios
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <!-- LISTADO DE GRUPOS -->
+              <div class="groups-grid">
+                @for (group of groupService.groups(); track group.id) {
+                  <div class="group-card card" [class.is-active-group]="groupService.activeGroup()?.id === group.id">
+                    <div class="group-card-top">
+                      <div class="group-title-box">
+                        <span class="group-badge-icon">👥</span>
+                        <div>
+                          <h4 class="group-title">{{ group.nombre }}</h4>
+                          <span class="group-meta">
+                            {{ (group.miembros?.length || 0) }} integrantes
+                          </span>
+                        </div>
+                      </div>
+                      <div class="group-badges-col">
+                        @if (group.mostrarReservas === false) {
+                          <span class="badge badge-sorpresa" title="En este grupo no se muestra quién reservó ni el dinero">🙈 Sorpresa Total</span>
+                        } @else {
+                          <span class="badge badge-publico" title="Se ve quién reservó y cuánto dinero">👁️ Reservas Visibles</span>
+                        }
+                        @if (groupService.activeGroup()?.id === group.id) {
+                          <span class="badge badge-active-pill">Activo</span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="group-password-row">
+                      <span class="pwd-label">🔒 Contraseña:</span>
+                      <strong class="pwd-value">
+                        {{ revealedPasswords()[group.id || ''] ? group.password : '••••••••' }}
+                      </strong>
+                      <button
+                        type="button"
+                        class="btn-icon-sm"
+                        (click)="togglePasswordVisibility(group.id || '')"
+                        title="Mostrar/Ocultar contraseña"
+                      >
+                        {{ revealedPasswords()[group.id || ''] ? '🙈' : '👁️' }}
+                      </button>
+                    </div>
+
+                    @if (group.miembrosNombres && group.miembrosNombres.length > 0) {
+                      <div class="group-members-tags">
+                        <span class="members-label">Integrantes (pulsa ✕ para expulsar):</span>
+                        <div class="tags-row">
+                          @for (m of getGroupMembersDetails(group); track m.uid) {
+                            <span class="member-tag member-admin-pill">
+                              <span class="member-name-text">{{ m.nombre }}</span>
+                              <button
+                                type="button"
+                                class="btn-remove-member"
+                                (click)="onAdminRemoveMember(group, m.uid, m.nombre)"
+                                [title]="'Eliminar a ' + m.nombre + ' del grupo ' + group.nombre"
+                              >
+                                ✕
+                              </button>
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    }
+
+                    <div class="group-card-actions">
+                      <button
+                        class="btn btn-sm btn-secondary"
+                        (click)="groupService.selectActiveGroup(group); setTab('family')"
+                        title="Ver listas de este grupo"
+                      >
+                        🚪 Entrar
+                      </button>
+                      <button
+                        class="btn btn-sm btn-secondary"
+                        (click)="startEditGroup(group)"
+                        title="Editar nombre y contraseña"
+                      >
+                        ✏️ Editar
+                      </button>
+                      <button
+                        class="btn btn-sm btn-danger"
+                        (click)="onDeleteGroup(group)"
+                        title="Eliminar grupo"
+                      >
+                        🗑️ Eliminar
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+
+
+
+
+          <!-- SECCIÓN 2: LISTAS DE DESEOS DE CADA USUARIO -->
+          @if (activeAdminSection() === 'wishlists') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>🎁 Listas de Deseos de los Usuarios</h3>
+                  <p class="section-hint">Supervisa los regalos que cada familiar ha agregado a su lista, su precio y reservas. Selecciona varios regalos para eliminarlos a la vez.</p>
+                </div>
+              </div>
+
+              <!-- BARRA DE ACCIÓN POR LOTES (REQUISITO 5) -->
+              @if (selectedAdminGiftIds().size > 0) {
+                <div class="batch-action-bar card animate-fade-in">
+                  <div class="batch-action-info">
+                    <span class="batch-icon">☑️</span>
+                    <div>
+                      <strong>{{ selectedAdminGiftIds().size }} {{ selectedAdminGiftIds().size === 1 ? 'regalo seleccionado' : 'regalos seleccionados' }}</strong>
+                      <span class="batch-sub">Listo para eliminar en lote</span>
+                    </div>
+                  </div>
+                  <div class="batch-action-buttons">
+                    <button class="btn btn-sm btn-danger batch-delete-btn" (click)="onAdminDeleteSelectedGifts()">
+                      🗑️ Eliminar {{ selectedAdminGiftIds().size }} {{ selectedAdminGiftIds().size === 1 ? 'regalo' : 'regalos' }}
+                    </button>
+                    <button class="btn btn-sm btn-secondary" (click)="clearSelectedGifts()">
+                      ✕ Desmarcar
+                    </button>
+                  </div>
+                </div>
+              }
+
+              <div class="users-wishlists-container">
+                @if (adminUsersWithGifts().length === 0) {
+                  <div class="empty-state card">
+                    <span class="empty-icon">🎁</span>
+                    <h4>Aún no hay deseos registrados</h4>
+                  </div>
+                } @else {
+                  @for (u of adminUsersWithGifts(); track u.nombre) {
+                    <div class="user-wishlist-card card">
+                      <div class="user-wishlist-header" (click)="toggleAdminWishlist(u.uid || u.nombre)">
+                        <div class="u-info">
+                          <div class="u-avatar">
+                            @if (u.fotoUrl) {
+                              <img [src]="u.fotoUrl" referrerpolicy="no-referrer" alt="Avatar" class="avatar-photo" />
+                            } @else {
+                              <span>{{ u.avatarEmoji || '🎁' }}</span>
+                            }
+                          </div>
+                          <div>
+                            <h4>{{ u.nombre }}</h4>
+                            <span class="u-count">{{ u.gifts.length }} {{ u.gifts.length === 1 ? 'regalo deseado' : 'regalos deseados' }}</span>
+                          </div>
+                        </div>
+
+                        <div class="wishlist-header-actions" (click)="$event.stopPropagation()">
+                          @if (u.gifts.length > 0) {
+                            <button
+                              type="button"
+                              class="btn btn-xs btn-outline-secondary select-all-user-btn"
+                              (click)="areAllUserGiftsSelected(u.gifts) ? deselectAllUserGifts(u.gifts) : selectAllUserGifts(u.gifts)"
+                              title="Seleccionar o desmarcar todos los regalos de este usuario"
+                            >
+                              {{ areAllUserGiftsSelected(u.gifts) ? '☑️ Desmarcar usuario' : '☐ Seleccionar todos' }}
+                            </button>
+                            <button
+                              class="btn btn-sm btn-danger delete-all-gifts-btn"
+                              (click)="onAdminDeleteUserWishlist(u.nombre, u.uid)"
+                              title="Eliminar la lista completa de este usuario tanto de la pantalla como de la base de datos"
+                            >
+                              🗑️ Borrar Lista Completa
+                            </button>
+                          }
+                          <!-- Botón Minimizar / Expandir lista (Requisito 2) -->
+                          <button
+                            class="toggle-chevron-btn"
+                            (click)="toggleAdminWishlist(u.uid || u.nombre)"
+                            [title]="isAdminWishlistCollapsed(u.uid || u.nombre) ? 'Expandir lista de deseos' : 'Minimizar lista de deseos'"
+                          >
+                            {{ isAdminWishlistCollapsed(u.uid || u.nombre) ? '▼' : '▲' }}
+                          </button>
+                        </div>
+                      </div>
+
+                      @if (!isAdminWishlistCollapsed(u.uid || u.nombre)) {
+                        @if (u.gifts.length === 0) {
+                          <p class="empty-gifts-hint animate-fade-in">Este usuario aún no ha añadido ningún regalo a su lista.</p>
+                        } @else {
+                          <div class="admin-gifts-grid animate-fade-in">
+                            @for (gift of u.gifts; track gift.id || gift.item) {
+                              <div
+                                class="admin-gift-item card"
+                                [class.gift-selected]="isGiftSelected(gift.id)"
+                                (click)="toggleGiftSelection(gift.id)"
+                              >
+                                <div class="admin-gift-top">
+                                  <!-- Checkbox de selección múltiple (Requisito 5) -->
+                                  <div class="gift-checkbox-container" (click)="$event.stopPropagation()">
+                                    <input
+                                      type="checkbox"
+                                      class="gift-checkbox"
+                                      [checked]="isGiftSelected(gift.id)"
+                                      (change)="toggleGiftSelection(gift.id)"
+                                      title="Seleccionar regalo"
+                                    />
+                                  </div>
+
+                                  @if (gift.imagen) {
+                                    <img [src]="gift.imagen" referrerpolicy="no-referrer" [alt]="gift.item" class="admin-gift-thumb" />
+                                  }
+                                  <div class="admin-gift-details">
+                                    <h5 class="admin-gift-title">{{ gift.item }}</h5>
+                                    <div class="admin-gift-meta">
+                                      <span class="badge badge-category">{{ gift.categoria || 'Otros' }}</span>
+                                      <strong class="admin-gift-price">{{ gift.precio | number:'1.2-2' }} €</strong>
+                                      @if (gift.tienda) {
+                                        <span class="badge badge-tienda">{{ gift.tienda }}</span>
+                                      }
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div class="admin-gift-status-bar" (click)="$event.stopPropagation()">
+                                  @if (gift.reservado) {
+                                    <span class="status-badge status-other">
+                                      🔒 Reservado por {{ gift.comprador }} ({{ gift.ocasion || 'Reyes Magos' }})
+                                    </span>
+                                    <button
+                                      class="btn btn-sm btn-secondary"
+                                      (click)="onAdminCancelReservation(gift)"
+                                      title="Liberar la reserva como Admin"
+                                    >
+                                      👑 Liberar
+                                    </button>
+                                  } @else {
+                                    <span class="badge badge-disponible">✓ Disponible</span>
+                                  }
+
+                                  <button
+                                    class="btn btn-sm btn-danger delete-gift-btn"
+                                    (click)="onAdminDeleteGift(gift)"
+                                    title="Eliminar este regalo de la base de datos"
+                                  >
+                                    🗑️
+                                  </button>
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+
+
+
+
+
+          <!-- SECCIÓN 3: BUZÓN DE SUGERENCIAS DE CADA USUARIO -->
+          @if (activeAdminSection() === 'suggestions') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>💡 Buzón de Sugerencias de los Usuarios</h3>
+                  <p class="section-hint">Propuestas de mejoras e ideas enviadas por los miembros, con capturas de pantalla de ayuda.</p>
+                </div>
+              </div>
+
+              @if (suggestionService.suggestions().length === 0) {
+                <div class="empty-state card">
+                  <span class="empty-icon">💡</span>
+                  <h4>El buzón de sugerencias está vacío</h4>
+                  <p>Cuando los usuarios envíen propuestas o sugerencias de mejora con capturas, aparecerán aquí.</p>
+                </div>
+              } @else {
+                <div class="suggestions-grid">
+                  @for (sug of suggestionService.suggestions(); track sug.id) {
+                    <div class="suggestion-card card animate-fade-in">
+                      <div class="sug-header">
+                        <div class="sug-user">
+                          <span class="sug-user-icon">👤</span>
+                          <div>
+                            <strong>{{ sug.usuarioNombre }}</strong>
+                            <span class="sug-email">{{ sug.usuarioEmail }}</span>
+                          </div>
+                        </div>
+                        <span class="sug-date">{{ sug.fecha | date:'dd/MM/yyyy HH:mm' }}</span>
+                      </div>
+
+                      <h4 class="sug-title">{{ sug.titulo }}</h4>
+                      <p class="sug-desc">{{ sug.descripcion }}</p>
+
+                      @if (sug.capturaUrl) {
+                        <div class="sug-screenshot-box">
+                          <span class="screenshot-label">Captura adjunta (haz clic para ampliar):</span>
+                          <img
+                            [src]="sug.capturaUrl"
+                            alt="Captura de ayuda"
+                            class="sug-thumb-img"
+                            (click)="openScreenshotModal(sug.capturaUrl)"
+                          />
+                        </div>
+                      }
+
+                      <div class="sug-footer">
+                        <button class="btn btn-sm btn-danger" (click)="onAdminDeleteSuggestion(sug.id)">
+                          🗑️ Eliminar Sugerencia
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+
+
+
+
+          <!-- SECCIÓN 4: PERFIL DE CADA USUARIO -->
+          @if (activeAdminSection() === 'profiles') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>👤 Perfiles de Usuarios Registrados</h3>
+                  <p class="section-hint">Directorio completo de miembros con sus tallas, gustos, alergias y preferencias.</p>
+                </div>
+              </div>
+
+              @if (profileService.allProfilesList().length === 0) {
+                <div class="empty-state card">
+                  <span class="empty-icon">👤</span>
+                  <h4>No hay perfiles registrados</h4>
+                </div>
+              } @else {
+                <div class="profiles-grid">
+                  @for (prof of profileService.allProfilesList(); track prof.uid || prof.email) {
+                    <div class="profile-summary-card card animate-fade-in">
+                      <div class="prof-top">
+                        <div class="prof-avatar">
+                          @if (prof.fotoUrl) {
+                            <img [src]="prof.fotoUrl" referrerpolicy="no-referrer" alt="Avatar" class="avatar-photo" />
+                          } @else {
+                            <span>{{ prof.avatarEmoji || '🎁' }}</span>
+                          }
+                        </div>
+                        <div>
+                          <h4 class="prof-name">{{ prof.nombre }}</h4>
+                          <span class="prof-email">{{ prof.email }}</span>
+                        </div>
+                        @if (prof.esAdmin) {
+                          <span class="badge badge-admin-crown" title="Administrador">👑 Admin</span>
+                        }
+                      </div>
+
+                      <div class="prof-details-box">
+                        <div class="prof-data-row">
+                          <span class="p-label">👟 Calzado:</span>
+                          <span class="p-value">{{ prof.tallaCalzado || 'No indicada' }}</span>
+                        </div>
+                        <div class="prof-data-row">
+                          <span class="p-label">👕 Ropa:</span>
+                          <span class="p-value">{{ prof.tallaRopa || 'No indicada' }}</span>
+                        </div>
+                        <div class="prof-data-row">
+                          <span class="p-label">💍 Anillo:</span>
+                          <span class="p-value">{{ prof.tallaAnillo || 'No indicada' }}</span>
+                        </div>
+                        @if (prof.generosFavoritos) {
+                          <div class="prof-data-row">
+                            <span class="p-label">🎭 Gustos:</span>
+                            <span class="p-value">{{ prof.generosFavoritos }}</span>
+                          </div>
+                        }
+                        @if (prof.alergiasRestricciones) {
+                          <div class="prof-data-row">
+                            <span class="p-label">🥜 Alergias:</span>
+                            <span class="p-value">{{ prof.alergiasRestricciones }}</span>
+                          </div>
+                        }
+                        @if (prof.noRegalar) {
+                          <div class="prof-data-row">
+                            <span class="p-label">🚫 No regalar:</span>
+                            <span class="p-value">{{ prof.noRegalar }}</span>
+                          </div>
+                        }
+                        @if (prof.biografia) {
+                          <div class="prof-data-row">
+                            <span class="p-label">📝 Bio:</span>
+                            <span class="p-value">{{ prof.biografia }}</span>
+                          </div>
+                        }
+                      </div>
+
+                      <div class="prof-card-footer">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-secondary edit-user-profile-btn"
+                          (click)="openAdminEditProfile(prof)"
+                          title="Editar el perfil de este usuario como Administrador"
+                        >
+                          ✏️ Editar Perfil
+                        </button>
+                        @if (!prof.esAdmin && isAdmin()) {
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-danger delete-user-btn"
+                            (click)="onAdminDeleteUserAccount(prof)"
+                            title="Eliminar permanentemente la cuenta de este usuario y todos sus deseos"
+                          >
+                            🗑️ Eliminar Cuenta de Usuario
+                          </button>
+                        } @else if (prof.esAdmin) {
+                          <span class="admin-protect-tag">👑 Cuenta de Administrador</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- MODAL DE EDICIÓN DE PERFIL DE USUARIO POR ADMINISTRADOR (REQUISITO 4) -->
+              @if (editingUserProfile()) {
+                <div class="modal-backdrop animate-fade-in" (click)="closeAdminEditProfile()">
+                  <div class="admin-profile-modal-dialog card animate-fade-in" (click)="$event.stopPropagation()">
+                    <div class="modal-header">
+                      <div class="modal-header-title">
+                        <span class="modal-icon">✏️</span>
+                        <div>
+                          <h3>Editar Perfil de Usuario</h3>
+                          <span class="modal-subtitle">Modificando perfil de <strong>{{ editingUserProfile()?.email }}</strong></span>
+                        </div>
+                      </div>
+                      <button class="modal-close-btn" (click)="closeAdminEditProfile()" title="Cerrar">✕</button>
+                    </div>
+
+                    @if (adminEditProfileError()) {
+                      <div class="alert alert-danger alert-prominent" role="alert">
+                        <span class="alert-icon">⚠️</span>
+                        <div class="alert-content">{{ adminEditProfileError() }}</div>
+                      </div>
+                    }
+
+                    <div class="modal-body-scroll">
+                      <div class="form-group">
+                        <label class="form-label">Nombre de Usuario (URL y visibilidad) *</label>
+                        <input
+                          type="text"
+                          class="input-field"
+                          [ngModel]="adminEditName()"
+                          (ngModelChange)="adminEditName.set($event)"
+                          placeholder="Nombre de usuario"
+                          required
+                        />
+                        <small class="field-hint">Al cambiar el nombre, se actualizará en /usernames, en todas sus listas de deseos y en todos los grupos.</small>
+                      </div>
+
+                      <div class="form-row">
+                        <div class="form-group flex-1">
+                          <label class="form-label">👟 Calzado</label>
+                          <input
+                            type="text"
+                            class="input-field"
+                            [ngModel]="adminEditCalzado()"
+                            (ngModelChange)="adminEditCalzado.set($event)"
+                            placeholder="Ej: 42, 38..."
+                          />
+                        </div>
+                        <div class="form-group flex-1">
+                          <label class="form-label">👕 Talla Ropa</label>
+                          <input
+                            type="text"
+                            class="input-field"
+                            [ngModel]="adminEditRopa()"
+                            (ngModelChange)="adminEditRopa.set($event)"
+                            placeholder="Ej: M, L, XL, 40..."
+                          />
+                        </div>
+                        <div class="form-group flex-1">
+                          <label class="form-label">💍 Talla Anillo</label>
+                          <input
+                            type="text"
+                            class="input-field"
+                            [ngModel]="adminEditAnillo()"
+                            (ngModelChange)="adminEditAnillo.set($event)"
+                            placeholder="Ej: 14, 52 mm..."
+                          />
+                        </div>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">🎭 Gustos y Aficiones</label>
+                        <textarea
+                          class="input-field"
+                          rows="2"
+                          [ngModel]="adminEditGustos()"
+                          (ngModelChange)="adminEditGustos.set($event)"
+                          placeholder="Libros, videojuegos, tecnología, senderismo..."
+                        ></textarea>
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">🥜 Alergias y Restricciones Alimentarias</label>
+                        <input
+                          type="text"
+                          class="input-field"
+                          [ngModel]="adminEditAlergias()"
+                          (ngModelChange)="adminEditAlergias.set($event)"
+                          placeholder="Gluten, lactosa, frutos secos..."
+                        />
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">🚫 Cosas que NO le gustan o no regalar</label>
+                        <input
+                          type="text"
+                          class="input-field"
+                          [ngModel]="adminEditNoRegalar()"
+                          (ngModelChange)="adminEditNoRegalar.set($event)"
+                          placeholder="Tazas, calcetines, perfumes fuertes..."
+                        />
+                      </div>
+
+                      <div class="form-group">
+                        <label class="form-label">📝 Biografía o Notas de Perfil</label>
+                        <textarea
+                          class="input-field"
+                          rows="2"
+                          [ngModel]="adminEditBio()"
+                          (ngModelChange)="adminEditBio.set($event)"
+                          placeholder="Descripción personal..."
+                        ></textarea>
+                      </div>
+                    </div>
+
+                    <div class="modal-footer-actions">
+                      <button type="button" class="btn btn-secondary" (click)="closeAdminEditProfile()" [disabled]="adminEditProfileLoading()">
+                        Cancelar
+                      </button>
+                      <button type="button" class="btn btn-primary" (click)="saveAdminEditProfile()" [disabled]="adminEditProfileLoading()">
+                        {{ adminEditProfileLoading() ? 'Guardando...' : '💾 Guardar Cambios' }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+
+
+
+
+          <!-- SECCIÓN 5: LISTA DE ERRORES DE LA APLICACIÓN (ERRORES DIFERENTES SOLO) -->
+          @if (activeAdminSection() === 'errors') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>⚠️ Registro de Errores de la Aplicación</h3>
+                  <p class="section-hint">Lista de los distintos errores que han ocurrido en la web (solo errores únicos, agrupados por mensaje).</p>
+                </div>
+                @if (errorLogService.errors().length > 0) {
+                  <button class="btn btn-secondary" (click)="onAdminClearAllErrors()">
+                    🧹 Limpiar Todos los Errores
+                  </button>
+                }
+              </div>
+
+              @if (errorLogService.errors().length === 0) {
+                <div class="empty-state card">
+                  <span class="empty-icon">✅</span>
+                  <h4>¡Todo limpio! No hay errores registrados</h4>
+                  <p>La aplicación está funcionando con normalidad sin fallos registrados.</p>
+                </div>
+              } @else {
+                <div class="errors-list">
+                  @for (err of errorLogService.errors(); track err.hash || err.id) {
+                    <div class="error-log-card card animate-fade-in">
+                      <div class="error-top-row">
+                        <span class="error-badge-icon">⚠️</span>
+                        <div class="error-info">
+                          <code class="error-msg-code">{{ err.mensaje }}</code>
+                          <div class="error-tags-wrap">
+                            <span class="error-tag">Origen: <strong>{{ err.origen || 'General' }}</strong></span>
+                            @if (err.ruta) {
+                              <span class="error-tag">📍 Ruta: <code>{{ err.ruta }}</code></span>
+                            }
+                            @if (err.boton) {
+                              <span class="error-tag button-tag">🔘 Botón: <strong>{{ err.boton }}</strong></span>
+                            }
+                          </div>
+                        </div>
+                        <div class="error-count-badge" title="Número de veces que ha ocurrido este error">
+                          🔁 {{ err.vecesOcurrido }} {{ err.vecesOcurrido === 1 ? 'vez' : 'veces' }}
+                        </div>
+                      </div>
+
+                      @if (err.usuarioNombre || err.usuarioEmail || err.usuarioUid) {
+                        <div class="error-user-cause-box">
+                          <span class="cause-label">👤 Usuario causante/afectado:</span>
+                          <strong>{{ err.usuarioNombre || 'Usuario no identificado' }}</strong>
+                          @if (err.usuarioEmail) {
+                            <span class="cause-email">({{ err.usuarioEmail }})</span>
+                          }
+                          @if (err.usuarioUid) {
+                            <span class="cause-uid">UID: {{ err.usuarioUid }}</span>
+                          }
+                        </div>
+                      }
+
+                      @if (err.detallesTecnicos) {
+                        <details class="error-tech-details">
+                          <summary class="tech-summary">🛠️ Más información técnica / Traza de error</summary>
+                          <pre class="tech-code">{{ err.detallesTecnicos }}</pre>
+                        </details>
+                      }
+
+                      <div class="error-meta-row">
+                        <span class="error-time">Primera vez: {{ err.primeraVez | date:'dd/MM/yyyy HH:mm' }}</span>
+                        <span class="error-time">Última vez: {{ err.ultimaVez | date:'dd/MM/yyyy HH:mm' }}</span>
+                        <button
+                          class="btn btn-sm btn-danger delete-err-btn"
+                          (click)="onAdminDeleteError(err.hash || err.id || '')"
+                          title="Eliminar este error de la lista"
+                        >
+                          ✕ Quitar
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- SECCIÓN 6: DIAGNÓSTICO Y TEST INTEGRAL DEL SISTEMA (REQUISITO 2) -->
+          @if (activeAdminSection() === 'diagnostics') {
+            <div class="admin-section-pane animate-fade-in">
+              <div class="section-top-actions">
+                <div>
+                  <h3>🔍 Diagnóstico y Test del Sistema</h3>
+                  <p class="section-hint">Ejecuta comprobaciones automáticas en tiempo real sobre la base de datos para detectar cualquier fallo o inconsistencia.</p>
+                </div>
+                <div class="top-action-btns">
+                  <button
+                    class="btn btn-primary"
+                    (click)="runSystemDiagnostics()"
+                    [disabled]="diagnosticRunning()"
+                  >
+                    {{ diagnosticRunning() ? '⏳ Ejecutando Tests...' : '▶️ Ejecutar Test Integral' }}
+                  </button>
+                  @if (diagnosticResults() && diagnosticResults()?.issuesFound! > 0) {
+                    <button
+                      class="btn btn-success"
+                      (click)="fixSystemInconsistencies()"
+                      [disabled]="diagnosticFixing()"
+                    >
+                      {{ diagnosticFixing() ? '🛠️ Reparando...' : '🛠️ Reparar Inconsistencias' }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (diagnosticFixSuccess()) {
+                <div class="alert alert-success alert-prominent animate-fade-in" role="alert">
+                  <span class="alert-icon">✅</span>
+                  <div class="alert-content">{{ diagnosticFixSuccess() }}</div>
+                </div>
+              }
+
+              @if (!diagnosticResults() && !diagnosticRunning()) {
+                <div class="diagnostic-intro-card card animate-fade-in">
+                  <span class="diag-icon">🧪</span>
+                  <h4>Comprobación integral de salud del sistema</h4>
+                  <p>
+                    Pulsa en <strong>«Ejecutar Test Integral»</strong> para evaluar automáticamente:
+                  </p>
+                  <ul class="diag-checks-list">
+                    <li>✓ <strong>Colección /usernames:</strong> Verificación de unicidad atómica e índices de usuarios.</li>
+                    <li>✓ <strong>Regalos y Precios:</strong> Comprobación de que no haya precios a 0€ y todos tengan dueño UID.</li>
+                    <li>✓ <strong>Grupos Familiares:</strong> Comprobación de integridad de miembros y creadores.</li>
+                    <li>✓ <strong>Reservas y Secretos:</strong> Verificación de datos de reservas y ocasiones.</li>
+                    <li>✓ <strong>Buzón de Sugerencias:</strong> Comprobación de mensajes enviados.</li>
+                  </ul>
+                  <button class="btn btn-primary" style="margin-top: 14px;" (click)="runSystemDiagnostics()">
+                    ▶️ Iniciar Test Ahora
+                  </button>
+                </div>
+              }
+
+              @if (diagnosticRunning()) {
+                <div class="loading-state card animate-fade-in">
+                  <div class="spinner"></div>
+                  <p>Ejecutando pruebas y comprobando integridad de las colecciones de Firestore...</p>
+                </div>
+              }
+
+              @if (diagnosticResults()) {
+                <div class="diagnostic-summary-grid animate-fade-in">
+                  <div class="diag-stat-card card">
+                    <span class="diag-stat-num">{{ diagnosticResults()?.totalChecks }}</span>
+                    <span class="diag-stat-label">Comprobaciones</span>
+                  </div>
+                  <div class="diag-stat-card card passed">
+                    <span class="diag-stat-num">{{ diagnosticResults()?.passedChecks }}</span>
+                    <span class="diag-stat-label">Correctas</span>
+                  </div>
+                  <div class="diag-stat-card card" [class.danger]="diagnosticResults()?.issuesFound! > 0">
+                    <span class="diag-stat-num">{{ diagnosticResults()?.issuesFound }}</span>
+                    <span class="diag-stat-label">Incidencias</span>
+                  </div>
+                </div>
+
+                <div class="diagnostic-checks-container animate-fade-in">
+                  @for (c of diagnosticResults()?.checks; track c.title) {
+                    <div class="diagnostic-check-card card" [class.status-ok]="c.status === 'ok'" [class.status-warn]="c.status === 'warning'" [class.status-error]="c.status === 'error'">
+                      <div class="check-header">
+                        <div class="check-title-col">
+                          <span class="check-status-badge">
+                            {{ c.status === 'ok' ? '✅' : (c.status === 'warning' ? '⚠️' : '❌') }}
+                          </span>
+                          <div>
+                            <span class="check-category">{{ c.category }}</span>
+                            <h4 class="check-title">{{ c.title }}</h4>
+                          </div>
+                        </div>
+                        <span class="check-badge-tag" [class.badge-ok]="c.status === 'ok'" [class.badge-warn]="c.status === 'warning'" [class.badge-error]="c.status === 'error'">
+                          {{ c.status === 'ok' ? 'Correcto' : (c.status === 'warning' ? 'Advertencia' : 'Requiere Atención') }}
+                        </span>
+                      </div>
+
+                      <p class="check-message">{{ c.message }}</p>
+
+                      @if (c.details && c.details.length > 0) {
+                        <div class="check-details-box">
+                          <strong>Detalles detectados:</strong>
+                          <ul>
+                            @for (d of c.details; track d) {
+                              <li>{{ d }}</li>
+                            }
+                          </ul>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </main>
+  </div> <!-- /dashboard-main-wrapper -->
+  </div> <!-- /dashboard-body -->
+
+  <!-- MODAL DE SELECCIÓN Y ACCESO A GRUPO PARA USUARIOS -->
+  @if (groupService.isGroupModalOpen()) {
+    <div class="modal-backdrop animate-fade-in" (click)="groupService.closeGroupModal()">
+      <div class="group-modal-content card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <span class="modal-icon">👥</span>
+            <div>
+              <h3>Acceso a Grupos</h3>
+              <p class="modal-subtitle">
+                Puedes estar en varios grupos a la vez y salirte cuando quieras. Tus deseos se mostrarán a los integrantes de cada grupo en el que estés.
+              </p>
+            </div>
+          </div>
+          @if (groupService.activeGroup()) {
+            <button class="close-modal-btn" (click)="groupService.closeGroupModal()">✕</button>
+          }
+        </div>
+
+        @if (groupJoinError()) {
+          <div class="alert alert-danger animate-fade-in">
+            {{ groupJoinError() }}
+          </div>
+        }
+
+        <!-- CREACIÓN RÁPIDA DE GRUPO PARA ADMIN DIRECTAMENTE DESDE EL MODAL -->
+        @if (isAdmin()) {
+          <div class="modal-admin-create-box">
+            <button
+              class="btn btn-sm btn-secondary"
+              (click)="showModalCreateGroup.set(!showModalCreateGroup())"
+            >
+              {{ showModalCreateGroup() ? '✕ Cancelar creación' : '➕ Crear Nuevo Grupo (Admin)' }}
+            </button>
+
+            @if (showModalCreateGroup()) {
+              <div class="modal-create-form animate-fade-in">
+                <h4>✨ Nuevo Grupo</h4>
+                <div class="form-row">
+                  <div class="form-group flex-1">
+                    <label class="form-label">Nombre del Grupo</label>
+                    <input
+                      type="text"
+                      class="input-field"
+                      placeholder="Ej. Familia Pérez"
+                      [ngModel]="newGroupName()"
+                      (ngModelChange)="newGroupName.set($event)"
+                    />
+                  </div>
+                  <div class="form-group flex-1">
+                    <label class="form-label">Contraseña de acceso</label>
+                    <div class="password-input-wrap">
+                      <input
+                        [type]="showNewGroupPassword() ? 'text' : 'password'"
+                        class="input-field"
+                        placeholder="Contraseña del grupo"
+                        [ngModel]="newGroupPassword()"
+                        (ngModelChange)="newGroupPassword.set($event)"
+                        (keyup.enter)="onCreateGroupFromModal()"
+                      />
+                      <button
+                        type="button"
+                        class="toggle-eye-btn"
+                        (click)="showNewGroupPassword.set(!showNewGroupPassword())"
+                      >
+                        {{ showNewGroupPassword() ? '🙈' : '👁️' }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group privacy-group-box" style="margin-top: 10px;">
+                  <label class="form-label">Visibilidad de reservas:</label>
+                  <div class="privacy-selector-grid">
+                    <label class="privacy-option-card" [class.active]="newGroupMostrarReservas()">
+                      <input
+                        type="radio"
+                        name="modalNewGroupPrivacy"
+                        [value]="true"
+                        [checked]="newGroupMostrarReservas()"
+                        (change)="newGroupMostrarReservas.set(true)"
+                      />
+                      <div class="privacy-option-text">
+                        <strong>👁️ Ver reservas y dinero</strong>
+                      </div>
+                    </label>
+                    <label class="privacy-option-card" [class.active]="!newGroupMostrarReservas()">
+                      <input
+                        type="radio"
+                        name="modalNewGroupPrivacy"
+                        [value]="false"
+                        [checked]="!newGroupMostrarReservas()"
+                        (change)="newGroupMostrarReservas.set(false)"
+                      />
+                      <div class="privacy-option-text">
+                        <strong>🙈 Modo sorpresa total</strong>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 8px;">
+                  <button type="button" class="btn btn-sm btn-primary" (click)="onCreateGroupFromModal()">
+                    💾 Guardar y Entrar al Grupo
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="group-selection-list">
+          @if (groupService.groups().length === 0) {
+            <div class="empty-state-modal">
+              <span>👥</span>
+              <h4>Aún no hay grupos creados</h4>
+              <p>El administrador creará un grupo con su contraseña para empezar.</p>
+              @if (isAdmin()) {
+                <button class="btn btn-primary" (click)="groupService.closeGroupModal(); setTab('groups')">
+                  + Crear un Grupo como Admin
+                </button>
+              }
+            </div>
+          } @else {
+            @for (group of groupService.groups(); track group.id) {
+              <div class="modal-group-item card" [class.is-current]="groupService.activeGroup()?.id === group.id">
+                <div class="modal-group-info">
+                  <span class="group-item-icon">🎁</span>
+                  <div>
+                    <h4 class="modal-group-name">{{ group.nombre }}</h4>
+                    <span class="modal-group-meta">
+                      {{ (group.miembros?.length || 0) }} integrantes
+                      @if (groupService.isActualMember(group) || (isAdmin() && groupService.isUserMember(group))) {
+                        <span class="joined-badge">✓ Ya eres miembro</span>
+                      }
+                    </span>
+                  </div>
+                </div>
+
+                <div class="modal-group-action">
+                  @if (groupService.isUserMember(group) || isAdmin()) {
+                    <div class="group-member-actions">
+                      <button class="btn btn-sm btn-primary" (click)="enterDirectly(group)">
+                        {{ groupService.activeGroup()?.id === group.id ? '✓ Activo' : 'Entrar' }}
+                      </button>
+                      @if (groupService.isActualMember(group) || isAdmin()) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-danger"
+                          (click)="onLeaveGroup(group)"
+                          title="Salirte de este grupo"
+                        >
+                          🚪 Salir del grupo
+                        </button>
+                      }
+                    </div>
+                  } @else {
+                    @if (selectedGroupIdForJoin() !== group.id) {
+                      <button class="btn btn-sm btn-secondary" (click)="selectGroupToJoin(group)">
+                        🔒 Introducir contraseña
+                      </button>
+                    }
+                  }
+                </div>
+
+                <!-- SUBFORMULARIO DE CONTRASEÑA PARA UNIRSE -->
+                @if (selectedGroupIdForJoin() === group.id && !groupService.isUserMember(group) && !isAdmin()) {
+                  <div class="join-password-form animate-fade-in">
+                    <label class="form-label">Contraseña de acceso para "{{ group.nombre }}":</label>
+                    <div class="password-input-wrap">
+                      <input
+                        [type]="showJoinPassword() ? 'text' : 'password'"
+                        class="input-field"
+                        placeholder="Introduce la contraseña del grupo..."
+                        [ngModel]="groupJoinPassword()"
+                        (ngModelChange)="groupJoinPassword.set($event)"
+                        (keyup.enter)="onJoinGroupSubmit(group)"
+                      />
+                      <button
+                        type="button"
+                        class="toggle-eye-btn"
+                        (click)="showJoinPassword.set(!showJoinPassword())"
+                      >
+                        {{ showJoinPassword() ? '🙈' : '👁️' }}
+                      </button>
+                    </div>
+
+                    <div class="join-actions">
+                      <button type="button" class="btn btn-sm btn-secondary" (click)="cancelJoinSelection()">
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary"
+                        [disabled]="groupJoinLoading()"
+                        (click)="onJoinGroupSubmit(group)"
+                      >
+                        {{ groupJoinLoading() ? 'Verificando...' : 'Unirme al Grupo' }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL DE VISUALIZACIÓN DE CAPTURA DE PANTALLA EN GRANDE (ADMIN) -->
+  @if (modalImagePreview()) {
+    <div class="modal-backdrop animate-fade-in" (click)="closeScreenshotModal()" style="z-index: 1100;">
+      <div class="image-viewer-modal card" (click)="$event.stopPropagation()">
+        <div class="viewer-header">
+          <h4>📸 Captura de pantalla de la sugerencia</h4>
+          <button class="close-modal-btn" (click)="closeScreenshotModal()">✕</button>
+        </div>
+        <div class="viewer-body">
+          <img [src]="modalImagePreview()" alt="Captura ampliada" class="full-preview-image" />
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ASISTENTE DE AYUDA CON IA (GEMINI) -->
+  <app-ai-help-modal />
+</div>
